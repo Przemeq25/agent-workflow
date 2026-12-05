@@ -19,6 +19,12 @@ Every row verified in the repository (search or read). No row means we do not as
 |---|---|---|
 | | | |
 
+Behaviour to keep (from the feature spec `openspec/specs/F-<nn>-*.md`, and the specs of features in its "Touches"):
+only the rules this change could break, one line each with its source, so the implementer never opens a spec.
+`n/a: new feature` or `n/a: no spec touched` otherwise.
+
+- <rule> (F-07 spec, PROJ-12)
+
 ## 3. Files
 
 | Path | NEW / CHANGE | Responsibility |
@@ -28,7 +34,9 @@ Every row verified in the repository (search or read). No row means we do not as
 Files outside this list: only trivial wiring (an import, registration in an index). Anything else is a blocker.
 
 Documentation is listed here too, in the subtask that makes it true, so it ships in the same PR as the code:
-the feature line in `context/foundation/prd.md`, the status in `roadmap.md` and the change's row in the group `README.md` (usually the last subtask), and
+the feature spec `openspec/specs/F-<nn>-<slug>.md` (current behaviour after this change: new rules added, changed ones
+replaced, removed ones deleted; created from `.agents/templates/spec.md` when the feature has none), the feature line in
+`context/foundation/prd.md`, the status in `roadmap.md` and the change's row in the group `README.md` (usually the last subtask), and
 `.agents/skills/engineering-rules/references/<topic>.md` plus its row in the topic table when this change introduces
 or changes a project-wide way of doing something (configuration, translations, auth, data access…).
 

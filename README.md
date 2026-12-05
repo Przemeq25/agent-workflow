@@ -33,6 +33,20 @@ then runs one screenshot test per width against the image (only the named region
 only on failure, at most 2 rounds. Nothing runs without "visual check: yes" and the "Visual check" command in
 `workflow-rules`; `qa` does not repeat a passing check.
 
+## Feature specs: the PRD is the map, specs are the current behaviour
+
+The PRD keeps one line per feature (`F-07 Room photos · FR-21 · done · code: … · changes: …`), so every
+coordinator can read it cheaply. How a feature behaves **now** lives in `openspec/specs/F-07-room-photos.md`
+(`.agents/templates/spec.md`, about 60 lines): behaviour, decided edge cases, data and contracts, which other
+features it touches, decisions. Changes are the steps; the spec is their merged result:
+
+- the change that alters a feature updates its spec in its own PR (design section 3), and `code-reviewer` blocks a
+  spec that does not match the code or misses an AC;
+- `pm` and `tech-lead` read the spec before planning instead of digging through `archive/`, and `tech-lead` copies
+  the rules the change could break into design section 2 ("Behaviour to keep"), so `implementer` and `qa` never
+  open it;
+- `/prd` writes specs for features that already exist in the code, and `/prd sync` repairs drifted ones.
+
 ## Groups: one feature, several changes
 
 When a feature is split into several changes (e.g. `quick-link`: API, assets, UI), `pm` gives them one `group` in

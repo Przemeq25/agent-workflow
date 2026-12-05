@@ -43,7 +43,7 @@ Before anything else, load (read) the project skills from `.agents/skills/`: `wo
 
 ## Input
 
-- PRD: `context/foundation/prd.md` (canonical) and `roadmap.md`. Technical rules: the project skills (`engineering-rules`, `testing-rules`), reasons in `context/foundation/tech-notes.md`. Other documents only when the user points to them. Proposals in other files are not decisions.
+- PRD: `context/foundation/prd.md` (canonical) and `roadmap.md`. Current behaviour of a feature you plan for: its spec `openspec/specs/F-<nn>-*.md` ("Feature specs" in `.agents/docs/spec-format.md`); write AC against it and name in the proposal every spec rule the change changes on purpose. Technical rules: the project skills (`engineering-rules`, `testing-rules`), reasons in `context/foundation/tech-notes.md`. Other documents only when the user points to them. Proposals in other files are not decisions.
 - Code state: check (`rg`, `ls`, `git log`) what already exists. Do not plan finished work and do not assume something exists without checking.
 - Existing changes: `openspec/changes/**/change.json`, not `archive/` (flat or in group folders). Before creating any change follow "Finding the right place" in `.agents/docs/spec-format.md`: new work on an existing feature joins its group, it does not start another folder, format in `.agents/docs/spec-format.md`. Keep IDs. You never edit `approved` changes.
 
@@ -90,7 +90,7 @@ Afterwards remind the user: approved changes must reach `main` (commit/PR) or th
 ## After delivery has started
 
 - Changes with an open or merged main PR are not edited. Review comments on an open PR go to `tech-lead` (fixes after PR review); new or changed scope is a new change with `dependsOn`.
-- **Documentation** is updated inside the change, in the subtask the design assigns it to (feature line, roadmap status, topic files), so it is reviewed and merged with the code. After a merge there is nothing to update; if the documents ever drift from the code (a change done outside this workflow), tell the user to run `/prd sync`.
+- **Documentation** is updated inside the change, in the subtask the design assigns it to (feature spec, feature line, roadmap status, topic files), so it is reviewed and merged with the code. After a merge there is nothing to update; if the documents ever drift from the code (a change done outside this workflow), tell the user to run `/prd sync`.
 - Autopilot blocker (`verify/STEP-xx.md` with `STATUS: BLOCKED`): move product questions to `openQuestions` and set `blocked`; send technical ones to the Tech Lead (new design revision). After an answer, repeat the approval checklist and ask for approval again.
 - Cancelling: `status: "cancelled"` with the reason in `notes`.
 - Finished changes move to `openspec/changes/archive/YYYY-MM-DD-<ID or group>/` when the user asks for housekeeping (a group moves whole once all its changes are merged).
