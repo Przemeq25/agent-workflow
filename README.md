@@ -47,6 +47,18 @@ features it touches, decisions. Changes are the steps; the spec is their merged 
   open it;
 - `/prd` writes specs for features that already exist in the code, and `/prd sync` repairs drifted ones.
 
+## Where the credits go: `tools/token-report.mjs`
+
+Reads the local OpenCode (or Kilo CLI) database, read-only, and sums tokens and cost per role (agent) and per task
+(a root session with its subagents), with the number of model calls, the peak context and the prompt-cache hit rate:
+
+```
+node tools/token-report.mjs --days 7 --dir /path/to/project   # --db <path> for another database, --json for raw data
+```
+
+Needs Node 22.13+. A low cache hit rate means every model call pays the whole prompt again: check that your gateway
+and model support prompt caching before tuning anything else.
+
 ## Groups: one feature, several changes
 
 When a feature is split into several changes (e.g. `quick-link`: API, assets, UI), `pm` gives them one `group` in
