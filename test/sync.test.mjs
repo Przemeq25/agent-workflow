@@ -557,6 +557,24 @@ test("opencode and kilo agents cannot push to the protected branches", () => {
 	}
 });
 
+test("opencode and kilo: critical commands ask, project bashAsk adds to them, read-only roles stay denied", () => {
+	const dir = project();
+	assert.equal(run(dir, "init", "--yes", "--tools", "kilo,opencode").status, 0);
+	const cfgPath = join(dir, ".agents", "workflow.json");
+	const cfg = JSON.parse(read(dir, ".agents/workflow.json"));
+	cfg.opencode = { ...cfg.opencode, bashAsk: ["fly deploy*"] };
+	writeFileSync(cfgPath, JSON.stringify(cfg));
+	assert.equal(run(dir, "sync").status, 0);
+	for (const tool of ["kilo", "opencode"]) {
+		const lead = read(dir, `.${tool}/agents/tech-lead.md`);
+		assert.match(lead, /"npm publish\*": ask/);
+		assert.match(lead, /"\*prisma migrate deploy\*": ask/);
+		assert.match(lead, /"fly deploy\*": ask/);
+		assert.match(lead, /"gh pr merge\*": deny/);
+		assert.doesNotMatch(read(dir, `.${tool}/agents/code-reviewer.md`), /: ask/);
+	}
+});
+
 test("opencode and kilo subagents may load only project rules, their own and configured skills", () => {
 	const dir = project();
 	assert.equal(run(dir, "init", "--yes", "--tools", "kilo,opencode").status, 0);

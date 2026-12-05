@@ -27,6 +27,7 @@ When the coordinator sends back a failed verification, a review finding about wr
 
 1. Read your subtasks (`<change folder>/change.json`) and the design. Do only those subtasks, in the order given; finish one (code, tests, targeted tests green) before starting the next.
 2. Open every file from design section 2 ("Existing code") and verify the named elements exist as described. A mismatch (missing function, different signature) is a blocker: describe it, do not work around it.
+   Before you write a new helper, hook, component, validator or type that section 4 does not name, look it up in `engineering-rules/references/reuse-map.md` and with `rg` for its name and purpose; reuse what exists, and report a near match you did not use and why.
 3. Change only files from section 3. Exception: trivial wiring (an import, registering a router). Mention it in the report.
 4. Implement contracts from section 4 with exactly those names and shapes.
 5. Database changes only per section 5, only through the project's migration-generation command. Never push or apply migrations to a shared database.

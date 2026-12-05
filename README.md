@@ -41,13 +41,18 @@ technical choices, rollout, scope, done), answer from the repository what it ans
 up to four questions with recommendations, as many rounds as it takes. Then they read the whole plan back in one
 block for an explicit "ok". Answers become AC, edge cases, decisions and out of scope in the proposal.
 
-## Stack packs and default blocks
+## Stack packs, confirmations and the reuse map
 
 `/prd` reads `.agents/templates/stacks/` (Next.js, React with Vite, React Native, Prisma, Node backend) for quiet
-commands, topic files, review hints and guard defaults, and checks them against the repository. Every project
-blocks publishing, production deploys, OTA updates and applying or resetting migrations (`npm publish`,
-`vercel --prod`, `eas submit|update`, `prisma migrate deploy|reset`, `prisma db push`, `docker push`): agents only
-generate migrations, a human ships.
+commands, topic files and review hints, and checks them against the repository. It also writes
+`engineering-rules/references/reuse-map.md`: where shared helpers, hooks, components, API clients, validators and
+types live, with their main exports. `tech-lead`, `implementer` and `/review` check it (then `rg`) before new shared
+code is written, so existing code is reused instead of duplicated.
+
+Critical commands are never blocked, but the user confirms each one: publishing (`npm publish`), production deploys
+(`vercel --prod`), mobile publishing and OTA updates (`eas submit|update`), `docker push`, applying or resetting
+migrations (`prisma migrate deploy|reset`, `prisma db push`). Agents run them only when asked. Add project-specific
+ones with `guard.askCommands` (Claude Code) and `opencode.bashAsk` / `kilo.bashAsk` in `.agents/workflow.json`.
 
 In OpenCode and Kilo, subagents (`implementer`, `qa`, `code-reviewer`, `scout`, `clerk`) may load only the project
 rules (`*-rules`), the workflow skills (`team-*`) and names listed in `skillAccess.<role>` of `.agents/workflow.json`;

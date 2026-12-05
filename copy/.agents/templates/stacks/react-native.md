@@ -31,7 +31,7 @@ prebuild); `eas.json` (EAS builds and updates).
 - A change that needs a new native module or permission must say so in the design (it needs a new build, not an
   OTA update).
 
-## Guard and permissions (workflow.json)
-`eas submit`, `eas update`, `expo publish`, `fastlane`, `npm publish` in `guard.forbiddenCommands` and
-`opencode.bashDeny`: publishing reaches users' phones. `eas build` costs build credits: forbid it unless the user
-wants agents to start builds.
+## Confirmation before critical commands (workflow.json)
+Built in: `eas submit`, `eas update`, `expo publish`, `npm publish` ask the user first (they reach users' phones).
+Propose as confirmation entries (`guard.askCommands`, `opencode.bashAsk`): `fastlane`, and `eas build` (it costs
+build credits) unless the user wants agents to start builds freely.

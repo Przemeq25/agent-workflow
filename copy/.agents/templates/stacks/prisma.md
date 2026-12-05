@@ -27,7 +27,6 @@ Commands are shown bare: write them in `workflow-rules` through the project's pa
   `where` on the owner is blocking.
 - A migration that drops or renames a column with data needs a decision in design section 5.
 
-## Guard and permissions (workflow.json)
-`prisma migrate deploy`, `prisma migrate reset`, `prisma db push`, `--accept-data-loss` in
-`guard.forbiddenCommands` and `opencode.bashDeny`. Allow `migrate reset` only against the isolated test database,
-through the project's own test script.
+## Confirmation before critical commands (workflow.json)
+Built in: `prisma migrate deploy`, `prisma migrate reset`, `prisma db push` and `--accept-data-loss` ask the user
+first. The project's test script may reset the isolated test database without asking.

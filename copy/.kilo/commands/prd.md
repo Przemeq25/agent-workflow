@@ -133,6 +133,8 @@ behaves goes to its spec in `openspec/specs/`, never into the PRD.
      Do not write tests for screens; `implementer` does that when a design asks for "visual check: yes".
    - `engineering-rules`: stack and versions, reference slice, layers and dependency direction, data ownership and
      contracts, forms and state, UI and design system (one line pointing to the `ui-*` topic files of phase C), allowed and forbidden dependencies, and the topic table with
+     `references/reuse-map.md` (the folders of shared code: utils, hooks, components, API clients, validators, types,
+     each with its main exports in one line, at most about 40 lines; found with `rg`, not guessed) and
      one `references/<topic>.md` per project-wide way of doing something found in the code (sample at least 3
      usages per topic; contradictions go to open decisions).
    - `testing-rules`: test types with an example file each, locations, the targeted test command, test data and

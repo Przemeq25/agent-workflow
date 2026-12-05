@@ -27,6 +27,6 @@ Commands are shown bare: write them in `workflow-rules` through the project's pa
   blocking.
 - A handler that does work a job queue should do (long calls, retries to external APIs) needs a decision.
 
-## Guard and permissions (workflow.json)
-`docker push`, the deploy command (`fly deploy`, `kubectl apply`, `serverless deploy`…), `npm publish` in
-`guard.forbiddenCommands` and `opencode.bashDeny`.
+## Confirmation before critical commands (workflow.json)
+Built in: `docker push`, `npm publish` ask the user first. Add the deploy command (`fly deploy`, `kubectl apply`,
+`serverless deploy`…) as a confirmation entry (`guard.askCommands`, `opencode.bashAsk`).

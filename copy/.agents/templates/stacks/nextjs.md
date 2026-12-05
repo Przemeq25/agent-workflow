@@ -28,8 +28,9 @@ Commands are shown bare: write them in `workflow-rules` through the project's pa
 - Data access in a component instead of the project's data layer is blocking when `engineering-rules` names one.
 - Test logic in the module that owns it; no tests for page markup.
 
-## Guard and permissions (workflow.json)
-`vercel --prod`, `vercel deploy --prod`, `npm publish` in `guard.forbiddenCommands` and `opencode.bashDeny`.
+## Confirmation before critical commands (workflow.json)
+Built in for every project: `vercel --prod`, `npm publish` ask the user first. Add only the project's other deploy
+commands as confirmation entries (`guard.askCommands`, `opencode.bashAsk`).
 
 ## Official skills worth considering
 Vercel (`vercel-labs/agent-skills`): React best practices, web design guidelines. Large: allow them only for

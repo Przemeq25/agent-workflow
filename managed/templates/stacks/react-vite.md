@@ -25,5 +25,6 @@ Commands are shown bare: write them in `workflow-rules` through the project's pa
 - A secret behind a `VITE_` variable is blocking (it ships to the browser).
 - Server state copied into a client store instead of the data layer is blocking when `engineering-rules` says so.
 
-## Guard and permissions (workflow.json)
-`npm publish` and the project's deploy command in `guard.forbiddenCommands` and `opencode.bashDeny`.
+## Confirmation before critical commands (workflow.json)
+Built in: `npm publish` asks the user first. Add the project's deploy command as a confirmation entry
+(`guard.askCommands`, `opencode.bashAsk`).
