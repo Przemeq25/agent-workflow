@@ -47,6 +47,19 @@ features it touches, decisions. Changes are the steps; the spec is their merged 
   open it;
 - `/prd` writes specs for features that already exist in the code, and `/prd sync` repairs drifted ones.
 
+## One final review: `/review <ID>`
+
+Code is always written by `implementer` on the standard tier; `tech-lead` (strong tier) only plans and coordinates,
+and implements only QUICK changes itself. During delivery `code-reviewer` runs only after a COMPLEX subtask that more
+work builds on. The whole change then gets one review on a strong model in a fresh session: `/review <ID>` reads the
+diff once against the design, the AC and the feature spec, runs the targeted tests and writes
+`<change folder>/review.md`: a short summary and a numbered table of exact fixes (where, problem, fix, the test that
+proves it, whether it needs a re-review). `tech-lead` "fix review <ID>" sends the table to `implementer` in one call,
+re-reviews only the rows marked for it, and marks the draft PR ready. The unattended loop keeps its review per subtask,
+because it merges subtasks without a human.
+
+Designs have a length budget (STANDARD 2,000 words, COMPLEX 3,500): every later step reads them again.
+
 ## Where the credits go: `tools/token-report.mjs`
 
 Reads the local OpenCode (or Kilo CLI) database, read-only, and sums tokens and cost per role (agent) and per task

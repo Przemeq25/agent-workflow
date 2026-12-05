@@ -36,7 +36,7 @@ Commands that must never run (shared database, deploy): <fill>.
 - Default branch: `main`. **Change branch** (one per change): `<ID>` itself when a Tracker is set below (e.g. `PROJ-123-rooms`, no prefix), otherwise `task/<ID>`. Roles write it as `<change branch>`. Commit trailer `Subtask: <ID>/<STEP>`. (The optional loop keeps its own `task/<ID>` and `sub/<ID>/<STEP>` names.)
 - Tracker: <fill> (e.g. `Jira, key PROJ`, or `none`). With a tracker, every change ID starts with the issue key in upper case (`PROJ-123` or `PROJ-123-short-note`), so every branch name, every commit subject (`feat(PROJ-123-rooms): …`, also `fix`, `docs`, `chore` outside a change: `chore(PROJ-123): …`) and every PR title (`PROJ-123 <title>`) contains the key. No key given: ask the user; never invent or reuse one.
 - Merge: the agent leaves the change branch rebased on the default branch and squashed into one commit (see `tech-lead`, "Prepare for merge"). Squash merge: <fill> (how the human merges, e.g. GitHub "Rebase and merge" or "Squash and merge" using the PR's **Squash message**; the agent never merges).
-- Hosting: <fill> (GitHub or Bitbucket). PR-create: <fill> (e.g. `gh pr create --base main --head <change branch>`, `--draft` when something did not pass). PR-read with review comments: <fill>. PR-reply: <fill>.
+- Hosting: <fill> (GitHub or Bitbucket). PR-create: <fill> (e.g. `gh pr create --base main --head <change branch>`, `--draft` when something did not pass). PR-read with review comments: <fill>. PR-reply: <fill>. PR-ready (draft to ready): <fill> (e.g. `gh pr ready <number>`).
 - Only a human merges to the default branch, pushes to it, deploys, or changes repo settings and secrets.
 - Roles, permissions, hooks, `.agents/workflow.json`, `AGENTS.md` and `.env` are changed only by a human.
 
@@ -52,7 +52,7 @@ Skills used when writing design guidance. `team-*` skills are workflow skills, n
 | `business-rules` | every role: user language, product and market constraints |
 | `engineering-rules` | always: code patterns of this repo |
 | `review-rules` | reviewer, always |
-| `testing-rules` | implementer, qa and code-reviewer always; tech-lead for the test plan and in solo mode |
+| `testing-rules` | implementer, qa and code-reviewer always; tech-lead for the test plan and for a QUICK change |
 | `team-task-handoffs` | tech-lead, always |
-| `team-verification` | implementer, qa and tech-lead in solo mode |
+| `team-verification` | implementer, qa and tech-lead for a QUICK change |
 | `team-systematic-debugging` | implementer, tech-lead: when verification, review or QA shows a real defect |

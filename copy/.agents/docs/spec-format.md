@@ -73,7 +73,7 @@ Go through every line and read the files; do not set `approved` while one fails.
 
 1. `change.json`: `id` equals the folder name; subtasks are `STEP-01…`; every subtask has size `S` or `M`, risk `QUICK`/`STANDARD`/`COMPLEX` and at least one AC with `id`, `given`, `when`, `then`; dependencies exist and have no cycles; `openQuestions` is empty.
 2. `proposal.md`: no `[NEEDS CLARIFICATION: …]` marker is left; the "Edge cases" table has every category E1–E9 filled with an AC id or `n/a: reason`; no section is left empty or as a placeholder.
-3. `design.md` (STANDARD and COMPLEX only): all 13 headings exist, each filled or `n/a: <reason>`; the open-questions section is empty; every AC in `change.json` has a row in section 9 (`STEP-01 AC-1`); every section 7 row names a test or `not tested: <reason>`; every test named in section 9 exists in the test plan; section 3 lists the feature spec (`openspec/specs/F-<nn>-*.md`) in the subtask that changes the feature's behaviour, or says `spec: n/a: <reason>` (no behaviour change).
+3. `design.md` (STANDARD and COMPLEX only): all 13 headings exist, each filled or `n/a: <reason>`; the open-questions section is empty; every AC in `change.json` has a row in section 9 (`STEP-01 AC-1`); every section 7 row names a test or `not tested: <reason>`; every test named in section 9 exists in the test plan; section 3 lists the feature spec (`openspec/specs/F-<nn>-*.md`) in the subtask that changes the feature's behaviour, or says `spec: n/a: <reason>` (no behaviour change); `wc -w design.md` is within the length budget in `.agents/docs/design-rules.md` (STANDARD 2,000 words, COMPLEX 3,500).
 4. **Requirement quality** (proposal and AC, read once): each AC is testable or observable (a value, a state, a message; never "works", "fast", "user-friendly" without a number); no two AC contradict each other; every AC has `refs` to the PRD or the task; out of scope is stated. A failure here is fixed by `pm` (or `tech-lead` in mode 2), not by the implementer.
 5. QUICK-only changes need no design: only points 1, 2 and 4 apply.
 6. After approval the change is frozen: a later edit of proposal, design or subtasks is a new revision and needs the user's approval again.
@@ -168,7 +168,7 @@ Rules (part of the approval checklist):
 
 Risk: **QUICK** (text, style, local fix without logic or contracts) needs no design. **STANDARD** and **COMPLEX** need an approved design with all 13 headings (a section that does not apply is one line `n/a: <reason>`).
 
-Delivery: **solo** (default, `tech-lead` implements; one `code-reviewer` pass for the whole change) or **team** (M or COMPLEX subtasks or a migration: `implementer` builds a batch of subtasks in one call, one review per batch, a batch ends after a COMPLEX subtask, `qa` only for COMPLEX or UI). A batch commit carries one `Subtask: <ID>/<STEP>` line per subtask. See `tech-lead`.
+Delivery: `implementer` writes the code of every STANDARD and COMPLEX change, a batch of subtasks per call (one batch by default; a batch ends after a COMPLEX subtask, which gets a `code-reviewer` pass when more batches follow). `qa` only for COMPLEX or UI. The whole change gets one final review, the `/review` command, before the PR is marked ready. Only a QUICK change is implemented by `tech-lead` itself. A batch commit carries one `Subtask: <ID>/<STEP>` line per subtask. See `tech-lead`.
 
 ## Delivery report `verify/<STEP>.md`
 

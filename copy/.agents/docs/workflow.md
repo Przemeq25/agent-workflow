@@ -8,7 +8,7 @@ Read by `tech-lead`, `pm` and `/prd`. Other roles do not need it: everything the
 |---|---|---|
 | `.agents/agents/*.md` | roles: `tech-lead` (default), `pm`, `implementer`, `code-reviewer`, `qa`, `scout` and `clerk` (cheap helpers) | a human |
 | `.agents/skills/team-*` | generic workflow skills | the package |
-| `.agents/commands/*.md` | commands: `/prd` (Codex: `$prd`) | the package |
+| `.agents/commands/*.md` | commands: `/prd` and `/review` (Codex: `$prd`, `$review`) | the package |
 | `.agents/skills/*-rules` | **project rules**: `workflow-rules`, `business-rules`, `engineering-rules`, `review-rules`, `testing-rules` | `/prd`, approved by a human |
 | `.agents/skills/<other>` | technology skills of the project | a human (`/prd` proposes them) |
 | `.agents/templates/`, `.agents/docs/` | proposal and design templates, format of changes and reports | the package |
@@ -24,7 +24,8 @@ Tool adapters (`.claude/`, `CLAUDE.md`, `.codex/`, `.opencode/`, `.kilo/`, and t
 
 `/prd` (product and technical context, writes the project skills; new or existing code) → `pm`
 (`change.json`, `proposal.md`) ⇄ `tech-lead` (`design.md`) → user approval (the approval checklist in `.agents/docs/spec-format.md`, done by hand)
-→ `tech-lead` → subtasks land on `<change branch>` → main PR `<change branch>` → default branch,
+→ `tech-lead` with `implementer` → subtasks land on `<change branch>` → draft PR
+→ `/review <ID>` (one final review, strong model) → `tech-lead` "fix review <ID>" → PR ready → default branch,
 merged only by a human. A single task goes straight to `tech-lead`. Fixes after PR review are done by
 `tech-lead` on the same branch.
 

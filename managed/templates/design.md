@@ -5,7 +5,7 @@
 > Why: one sentence from the proposal: whose problem this solves and what changes for them.
 > After approval exactly this file is delivered. A change of behaviour, contracts or data after approval needs the user's approval again; fixing stale documentation does not.
 > Describe sections 3, 4 and 9 per subtask (STEP-01, STEP-02…) when the change has several subtasks.
-> Write the content in the user language set by `business-rules`. Keep the numbered headings; a section that does not apply is one line `n/a: <reason>`. Keep it short: the implementer reads all of it.
+> Write the content in the user language set by `business-rules`. Keep the numbered headings; a section that does not apply is one line `n/a: <reason>`. Keep it short: the implementer reads all of it. Budget: STANDARD at most 2,000 words, COMPLEX at most 3,500 (`wc -w`).
 
 ## 1. Approach
 
@@ -42,7 +42,7 @@ or changes a project-wide way of doing something (configuration, translations, a
 
 ## 4. Contracts
 
-Sketch in the project language: validation schemas, domain types, use-case and repository signatures, API procedures (input, output, errors). Names are binding.
+Sketch in the project language: validation schemas, domain types, use-case and repository signatures, API procedures (input, output, errors). Names are binding. Signatures and shapes only: no function bodies, no whole files.
 
 ```
 // path/to/contract
