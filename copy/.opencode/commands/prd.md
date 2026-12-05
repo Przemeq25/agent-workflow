@@ -17,6 +17,10 @@ Product (phase A):
 - `context/foundation/roadmap.md`: stages and the dependency graph of requirements.
 - `context/foundation/prd-notes.md`: dated log of the interview or exploration, rejected ideas, open questions.
 - `.agents/skills/business-rules/SKILL.md`.
+- `openspec/specs/F-<nn>-<slug>.md`: the spec of each `done` or `partial` feature, from `.agents/templates/spec.md`
+  ("Feature specs" in `.agents/docs/spec-format.md`). Existing code only: each rule "observed" with its evidence
+  (path plus symbol, or a test); purpose and open questions from the user. A new project gets specs from its first
+  merged changes, not from you.
 
 Technical (phase B):
 - `.agents/skills/workflow-rules/SKILL.md`, `engineering-rules/SKILL.md`, `testing-rules/SKILL.md`, `review-rules/SKILL.md`.
@@ -36,7 +40,8 @@ lines the loop reads (`Default verification for a subtask:` and `Setup (install 
 These skills are the **single source** of project rules for the roles. Do not duplicate them in other documents;
 `tech-notes.md` holds only reasons and history.
 
-You write nothing else: no application code, no configuration, no dependencies, no `openspec/` changes, nothing in
+You write nothing else: no application code, no configuration, no dependencies, nothing in `openspec/` except
+`openspec/specs/`, nothing in
 `.agents/` outside the five project skills and their topic files.
 
 ## Modes (choose from the repository, say which one you took)
@@ -48,7 +53,8 @@ You write nothing else: no application code, no configuration, no dependencies, 
 - **Update** (documents exist): read them and the code state (`git log` since the PRD `updated` date), then work
   only on what changed. Bump `version`, set `updated`, add a changelog entry (added, changed, withdrawn).
 - **Sync** (`/prd sync`): documents drifted from the code (work done outside this workflow, a hotfix). Compare the
-  feature map, roadmap statuses and topic files with the code and `git log`; propose only the corrections.
+  feature map, roadmap statuses, feature specs and topic files with the code and `git log`; propose only the
+  corrections. A `done` or `partial` feature without a spec gets one.
 - **Older layout:** if `context/foundation/tech-prd.md`, `context/engineering.md` or `references/patterns.md`
   exist, move their rules into the skills, patterns into topic files and reasons into `tech-notes.md`. Delete the old files only after
   the user agrees.
@@ -89,7 +95,8 @@ changelog.
 
 Feature map: one line per feature, so changes in parallel rarely conflict:
 `F-07 Room photos · FR-21, FR-22 · done | partial | planned · code: src/rooms/photos/ · changes: PROJ-12, PROJ-31`.
-Changes keep it current in their own PR (design section 3).
+Changes keep it current in their own PR (design section 3). The map stays one line per feature: how a feature
+behaves goes to its spec in `openspec/specs/`, never into the PRD.
 
 ## Phase B: technical
 
@@ -152,7 +159,7 @@ Agents build UI from these files, so they must name real tokens and components, 
 
 ## Finish
 
-1. Check by hand what you wrote: the five project skills exist and have a valid frontmatter (`name` equals the folder, one-line `description`); no `<fill>` is left (unknown facts are marked as open questions); every path and command you named exists in the repository; the topic table in `engineering-rules` points to existing `references/<topic>.md` files; after phase C every token
+1. Check by hand what you wrote: the five project skills exist and have a valid frontmatter (`name` equals the folder, one-line `description`); no `<fill>` is left (unknown facts are marked as open questions); every path and command you named exists in the repository; the topic table in `engineering-rules` points to existing `references/<topic>.md` files; every `done` or `partial` feature line has a spec in `openspec/specs/` whose rules match the code; after phase C every token
    and component you named exists in the code (or is marked as proposed). Fix what fails.
 2. Summarise in at most 10 lines: what you wrote or changed per file, open decisions that block work, and the next
    step (`pm` to plan changes from the roadmap, or `tech-lead` for a single task).

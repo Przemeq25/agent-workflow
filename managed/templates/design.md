@@ -5,7 +5,7 @@
 > Why: one sentence from the proposal: whose problem this solves and what changes for them.
 > After approval exactly this file is delivered. A change of behaviour, contracts or data after approval needs the user's approval again; fixing stale documentation does not.
 > Describe sections 3, 4 and 9 per subtask (STEP-01, STEP-02…) when the change has several subtasks.
-> Write the content in the user language set by `business-rules`. Keep the numbered headings; a section that does not apply is one line `n/a: <reason>`. Keep it short: the implementer reads all of it.
+> Write the content in the user language set by `business-rules`. Keep the numbered headings; a section that does not apply is one line `n/a: <reason>`. Keep it short: the implementer reads all of it. Budget: STANDARD at most 2,000 words, COMPLEX at most 3,500 (`wc -w`).
 
 ## 1. Approach
 
@@ -19,6 +19,12 @@ Every row verified in the repository (search or read). No row means we do not as
 |---|---|---|
 | | | |
 
+Behaviour to keep (from the feature spec `openspec/specs/F-<nn>-*.md`, and the specs of features in its "Touches"):
+only the rules this change could break, one line each with its source, so the implementer never opens a spec.
+`n/a: new feature` or `n/a: no spec touched` otherwise.
+
+- <rule> (F-07 spec, PROJ-12)
+
 ## 3. Files
 
 | Path | NEW / CHANGE | Responsibility |
@@ -28,13 +34,15 @@ Every row verified in the repository (search or read). No row means we do not as
 Files outside this list: only trivial wiring (an import, registration in an index). Anything else is a blocker.
 
 Documentation is listed here too, in the subtask that makes it true, so it ships in the same PR as the code:
-the feature line in `context/foundation/prd.md`, the status in `roadmap.md` and the change's row in the group `README.md` (usually the last subtask), and
+the feature spec `openspec/specs/F-<nn>-<slug>.md` (current behaviour after this change: new rules added, changed ones
+replaced, removed ones deleted; created from `.agents/templates/spec.md` when the feature has none), the feature line in
+`context/foundation/prd.md`, the status in `roadmap.md` and the change's row in the group `README.md` (usually the last subtask), and
 `.agents/skills/engineering-rules/references/<topic>.md` plus its row in the topic table when this change introduces
 or changes a project-wide way of doing something (configuration, translations, auth, data access…).
 
 ## 4. Contracts
 
-Sketch in the project language: validation schemas, domain types, use-case and repository signatures, API procedures (input, output, errors). Names are binding.
+Sketch in the project language: validation schemas, domain types, use-case and repository signatures, API procedures (input, output, errors). Names are binding. Signatures and shapes only: no function bodies, no whole files.
 
 ```
 // path/to/contract

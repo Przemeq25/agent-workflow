@@ -90,6 +90,8 @@ test("roles", () => {
 	assert.equal(bash(d, "read-only", "git diff abc123 --stat"), 0);
 	assert.equal(bash(d, "read-only", "npm run test"), 2);
 	assert.equal(edit(d, "prd", "/r/context/foundation/prd.md"), 0);
+	assert.equal(edit(d, "prd", "/r/openspec/specs/F-07-room-photos.md"), 0);
+	assert.equal(edit(d, "prd", "/r/openspec/changes/PROJ-1/design.md"), 2);
 	assert.equal(edit(d, "prd", "/r/context/engineering.md"), 2);
 	assert.equal(edit(d, "prd-tech", "/r/context/engineering.md"), 2);
 	assert.equal(edit(d, "prd-tech", "/r/context/foundation/tech-notes.md"), 0);

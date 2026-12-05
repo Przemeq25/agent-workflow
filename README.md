@@ -33,6 +33,45 @@ then runs one screenshot test per width against the image (only the named region
 only on failure, at most 2 rounds. Nothing runs without "visual check: yes" and the "Visual check" command in
 `workflow-rules`; `qa` does not repeat a passing check.
 
+## Feature specs: the PRD is the map, specs are the current behaviour
+
+The PRD keeps one line per feature (`F-07 Room photos · FR-21 · done · code: … · changes: …`), so every
+coordinator can read it cheaply. How a feature behaves **now** lives in `openspec/specs/F-07-room-photos.md`
+(`.agents/templates/spec.md`, about 60 lines): behaviour, decided edge cases, data and contracts, which other
+features it touches, decisions. Changes are the steps; the spec is their merged result:
+
+- the change that alters a feature updates its spec in its own PR (design section 3), and `code-reviewer` blocks a
+  spec that does not match the code or misses an AC;
+- `pm` and `tech-lead` read the spec before planning instead of digging through `archive/`, and `tech-lead` copies
+  the rules the change could break into design section 2 ("Behaviour to keep"), so `implementer` and `qa` never
+  open it;
+- `/prd` writes specs for features that already exist in the code, and `/prd sync` repairs drifted ones.
+
+## One final review: `/review <ID>`
+
+Code is always written by `implementer` on the standard tier; `tech-lead` (strong tier) only plans and coordinates,
+and implements only QUICK changes itself. During delivery `code-reviewer` runs only after a COMPLEX subtask that more
+work builds on. The whole change then gets one review on a strong model in a fresh session: `/review <ID>` reads the
+diff once against the design, the AC and the feature spec, runs the targeted tests and writes
+`<change folder>/review.md`: a short summary and a numbered table of exact fixes (where, problem, fix, the test that
+proves it, whether it needs a re-review). `tech-lead` "fix review <ID>" sends the table to `implementer` in one call,
+re-reviews only the rows marked for it, and marks the draft PR ready. The unattended loop keeps its review per subtask,
+because it merges subtasks without a human.
+
+Designs have a length budget (STANDARD 2,000 words, COMPLEX 3,500): every later step reads them again.
+
+## Where the credits go: `tools/token-report.mjs`
+
+Reads the local OpenCode (or Kilo CLI) database, read-only, and sums tokens and cost per role (agent) and per task
+(a root session with its subagents), with the number of model calls, the peak context and the prompt-cache hit rate:
+
+```
+node tools/token-report.mjs --days 7 --dir /path/to/project   # --db <path> for another database, --json for raw data
+```
+
+Needs Node 22.13+. A low cache hit rate means every model call pays the whole prompt again: check that your gateway
+and model support prompt caching before tuning anything else.
+
 ## Groups: one feature, several changes
 
 When a feature is split into several changes (e.g. `quick-link`: API, assets, UI), `pm` gives them one `group` in

@@ -70,7 +70,7 @@ const isProtected = (p) =>
 const DOC_ROLES = {
 	prd: new RegExp(
 		config.docRoles?.prd ??
-			"(^|/)context/foundation/(prd|roadmap|prd-notes)\\.md$",
+			"(^|/)context/foundation/(prd|roadmap|prd-notes)\\.md$|(^|/)openspec/specs/[^/]+\\.md$",
 	),
 	"prd-tech": new RegExp(
 		config.docRoles?.["prd-tech"] ??
