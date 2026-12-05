@@ -117,6 +117,31 @@ test("project config from .agents/workflow.json", () => {
 	assert.equal(edit(d, "qa", "/r/src/x.test.ts"), 0);
 });
 
+test("publishing, deploying and shared-database migrations are blocked for every project", () => {
+	const d = project({});
+	for (const cmd of [
+		"npm publish",
+		"pnpm publish --access public",
+		"npx vercel deploy --prod",
+		"npx eas submit -p ios",
+		"eas update --branch production",
+		"npx prisma migrate deploy",
+		"npx prisma migrate reset --force",
+		"npx prisma db push",
+		"npx prisma db push --accept-data-loss",
+		"docker push registry/app:1",
+	])
+		assert.equal(bash(d, null, cmd), 2, cmd);
+	for (const cmd of [
+		"npx prisma migrate dev --create-only --name rooms",
+		"npx prisma validate",
+		"npx vercel env pull",
+		"git commit -m 'release update notes'",
+		"npm run test",
+	])
+		assert.equal(bash(d, null, cmd), 0, cmd);
+});
+
 test("invalid config blocks everything", () => {
 	const d = project();
 	mkdirSync(join(d, ".agents"), { recursive: true });

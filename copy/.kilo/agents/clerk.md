@@ -25,6 +25,18 @@ permission:
     "git push --force-with-lease": deny
     "gh pr merge*": deny
     "sudo *": deny
+    "npm publish*": deny
+    "pnpm publish*": deny
+    "yarn npm publish*": deny
+    "*vercel*--prod*": deny
+    "*eas submit*": deny
+    "*eas update*": deny
+    "*expo publish*": deny
+    "*prisma migrate deploy*": deny
+    "*prisma migrate reset*": deny
+    "*prisma db push*": deny
+    "*--accept-data-loss*": deny
+    "docker push*": deny
     "git push": deny
     "git push * main": deny
     "git push * main *": deny
@@ -42,6 +54,10 @@ permission:
     "git push */master *": deny
     "git push * +master": deny
     "git push * +master *": deny
+  skill:
+    "*": deny
+    "*-rules": allow
+    "team-*": allow
   "chrome-devtools_*": deny
   "playwright_*": deny
   "figma_*": deny

@@ -81,7 +81,10 @@ You write nothing else: no application code, no configuration, no dependencies, 
    validation, permissions, UI copy and translations (they reveal language and market), tests (they describe
    intended behaviour), `git log`. New: the user.
 2. **Interview or gaps:** problem and evidence, users and first segment, main flow, differentiator, business model,
-   scope and out of scope, success metrics, user language, market, currency, privacy constraints.
+   scope and out of scope, success metrics, user language, market, currency, privacy constraints. Ask in rounds
+   (question tool, at most 4 per round, recommendation first) until every topic is answered or marked an open
+   decision; then read the product back in one block for confirmation before writing. For each feature you plan
+   in detail, use the branches of `team-clarify`.
 3. **Devil's advocate** (new product or direction change): strongest objections, riskiest assumptions with a cheap
    test each, a short pre-mortem. Show them before they enter the PRD.
 4. **Research** (when the user wants it): competitors, prices, market data, every number with a source.
@@ -107,12 +110,21 @@ behaves goes to its spec in `openspec/specs/`, never into the PRD.
    CI and hooks, written rules (README, CONTRIBUTING, ADRs, editor-assistant rule files), structure and patterns
    (sample at least 3 files per kind: data access, handlers, UI, forms, tests), tests (frameworks, locations, data,
    what is mocked), `git log` (commit and branch style). Run only safe read-only commands and the project's own
-   checks; record results as evidence.
+   checks; record results as evidence. **Stack packs:** for each stack you find (Next.js, React with Vite, React
+   Native, Prisma, a Node backend) read its file in `.agents/templates/stacks/` and use it as the starting proposal
+   for the quiet commands, the topic files, the review hints and the guard and permission defaults; the repository
+   and the user win over the pack. Guard and permission entries go to the user as a proposed edit of
+   `.agents/workflow.json` (you do not edit it).
+   **Technology skills** (from `.agents/skills/` or ones you propose): an official publisher (the maker of the
+   framework or library) over community copies; read the whole `SKILL.md` and any script before proposing it; record
+   in the routing table its source and revision, its size (`wc -w` of `SKILL.md`, references counted separately)
+   and which roles may load it. Over about 2,000 words or with large references: `tech-lead` only (design section 12
+   carries the extract to the others; `skillAccess` in `.agents/workflow.json` can open one to another role).
 2. **Decisions** the repository does not settle (contradictions, missing standards): ask, with options and a
    recommendation.
 3. **Write the four skills** from the templates:
    - `workflow-rules`: the commands table, default verification and setup lines, commands that must never run,
-     paths, branches and PR commands for the hosting in use, the **Tracker** line (ask the user: Jira or another tracker and its key, e.g. `PROJ`; `none` only when the user says so), the **Visual check** row (see below), evidence rules, and the **skill routing table**
+     paths, branches and PR commands for the hosting in use, the **Tracker** line (ask the user: Jira or another tracker and its key, e.g. `PROJ`; `none` only when the user says so), the **Visual check** row (see below), the **Mobile flow** row (React Native: the project's Maestro command if it has `.maestro/` flows, otherwise `none`), evidence rules, and the **skill routing table**
      listing every skill in `.agents/skills/` (a skill missing from it is never routed).
    - **Visual check** row: if the project already has Playwright (`@playwright/test` in the manifest, a `playwright.config.*`),
      write its command. If it has none, ask once whether the user wants screen-vs-image checks; "no" writes `none`.
@@ -161,7 +173,7 @@ Agents build UI from these files, so they must name real tokens and components, 
 
 ## Finish
 
-1. Check by hand what you wrote: the five project skills exist and have a valid frontmatter (`name` equals the folder, one-line `description`); no `<fill>` is left (unknown facts are marked as open questions); every path and command you named exists in the repository; the topic table in `engineering-rules` points to existing `references/<topic>.md` files; every `done` or `partial` feature line has a spec in `openspec/specs/` whose rules match the code; after phase C every token
+1. Check by hand what you wrote: the five project skills exist and have a valid frontmatter (`name` equals the folder, one-line `description`); no `<fill>` is left (unknown facts are marked as open questions); every path and command you named exists in the repository; the topic table in `engineering-rules` points to existing `references/<topic>.md` files; every `done` or `partial` feature line has a spec in `openspec/specs/` whose rules match the code; every technology skill in the routing table has its source, size and roles; after phase C every token
    and component you named exists in the code (or is marked as proposed). Fix what fails.
 2. Summarise in at most 10 lines: what you wrote or changed per file, open decisions that block work, and the next
    step (`pm` to plan changes from the roadmap, or `tech-lead` for a single task).

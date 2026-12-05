@@ -25,6 +25,18 @@ permission:
     "git push --force-with-lease": deny
     "gh pr merge*": deny
     "sudo *": deny
+    "npm publish*": deny
+    "pnpm publish*": deny
+    "yarn npm publish*": deny
+    "*vercel*--prod*": deny
+    "*eas submit*": deny
+    "*eas update*": deny
+    "*expo publish*": deny
+    "*prisma migrate deploy*": deny
+    "*prisma migrate reset*": deny
+    "*prisma db push*": deny
+    "*--accept-data-loss*": deny
+    "docker push*": deny
     "git push": deny
     "git push * main": deny
     "git push * main *": deny
@@ -42,6 +54,11 @@ permission:
     "git push */master *": deny
     "git push * +master": deny
     "git push * +master *": deny
+  skill:
+    "*": deny
+    "*-rules": allow
+    "team-*": allow
+    "team-verification": allow
   "chrome-devtools_*": deny
   "playwright_*": deny
   "figma_*": deny
@@ -67,6 +84,7 @@ When the coordinator sends back a failed verification, a review finding about wr
 5. Database changes only per section 5, only through the project's migration-generation command. Never push or apply migrations to a shared database.
 6. Apply the guidance from section 12. Open the source rule if a hint is unclear.
 7. Write the tests section 9 lists, using the project's test patterns and the **Test budget** and **Where tests go** rules of `testing-rules`: only the most important logic, one test per AC with logic, in the test file named after the source file. Do not add tests that section 9 does not list, do not create test files under other names, and write no tests for code without logic (wiring, markup, simple components).
+   **Test first for COMPLEX logic.** In a COMPLEX subtask, for each AC or section 7 row with logic: write its test first, run it and see it fail for the expected reason (the assertion, not a typo or an import error), then write the code until it passes. Report the failing run in one line per test (`AC-2: red as expected → green`). A test that passes before the code exists proves nothing: fix the test. Other subtasks: tests after the code, as before.
 8. After each subtask run its targeted tests; after the last one run the verification from the task (default: the verification command in `workflow-rules`). Fix failures caused by your change. Report the exact command and exit code; on failure the first error, not the whole log.
 
 ## Rules

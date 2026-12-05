@@ -126,6 +126,20 @@ const COMMON = [
 	[/\bgit\s+clean\s+-[a-z]*f/, "git clean -f"],
 	[/\bgh\s+pr\s+merge\b/, "merging a PR (a human or the loop script merges)"],
 	[
+		/\b(npm|pnpm)\s+publish\b|\byarn\s+npm\s+publish\b/,
+		"publishing a package (a human publishes)",
+	],
+	[/\bvercel\b[^\n]*--prod\b/, "production deploy (a human deploys)"],
+	[
+		/\beas\s+(submit|update)\b|\bexpo\s+publish\b/,
+		"publishing the mobile app or an OTA update (a human publishes)",
+	],
+	[
+		/\bprisma\s+(migrate\s+(deploy|reset)|db\s+push)\b|--accept-data-loss\b/,
+		"applying or resetting database migrations (agents only generate them)",
+	],
+	[/\bdocker\s+push\b/, "pushing an image (a human deploys)"],
+	[
 		/\bgh\s+(repo|secret|variable|auth|ssh-key|gpg-key)\b/,
 		"changing repository settings or secrets",
 	],

@@ -38,6 +38,9 @@ Go through `review-rules` point by point, then:
 - **Design:** files outside section 3 (other than trivial wiring), contract names or shapes that differ from section 4,
   data changes outside section 5, a skipped hint from section 12.
 - **Security and data:** the security item of `review-rules`, secrets, ownership checks, migrations.
+- **Simplicity:** a new helper, hook or component that duplicates an existing one (check with `rg` and
+  `ui-components.md`) is blocking; dead code, unused exports, an abstraction with a single use, or logic that could
+  reuse an existing util are suggestions. Name what to reuse or delete.
 
 A difference that needs a design change (behaviour, a contract, data) is not a fix: list it under "Needs a decision".
 

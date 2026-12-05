@@ -20,6 +20,18 @@ permission:
     "git push --force-with-lease": deny
     "gh pr merge*": deny
     "sudo *": deny
+    "npm publish*": deny
+    "pnpm publish*": deny
+    "yarn npm publish*": deny
+    "*vercel*--prod*": deny
+    "*eas submit*": deny
+    "*eas update*": deny
+    "*expo publish*": deny
+    "*prisma migrate deploy*": deny
+    "*prisma migrate reset*": deny
+    "*prisma db push*": deny
+    "*--accept-data-loss*": deny
+    "docker push*": deny
     "git push": deny
     "git push * main": deny
     "git push * main *": deny
@@ -37,6 +49,11 @@ permission:
     "git push */master *": deny
     "git push * +master": deny
     "git push * +master *": deny
+  skill:
+    "*": deny
+    "*-rules": allow
+    "team-*": allow
+    "team-verification": allow
   "chrome-devtools_*": allow
   "playwright_*": allow
   "figma_*": allow
@@ -59,6 +76,7 @@ Load `team-verification` when you judge evidence you did not produce.
 4. Run only the tests that cover this subtask's AC and section 7 rows, with the targeted test command from `workflow-rules`. The full verification is owned by the implementer and checked by the coordinator; do not repeat it. Run e2e only when the plan requires it and the environment allows it; otherwise NOT VERIFIED with the reason.
 5. Check **every** row of design section 7 that belongs to this subtask: its test (or the evidence the design names) exists and asserts the expected behaviour. A row with logic and no test is a defect (yours to fix if it is a test file), a row whose behaviour the code does not implement is a product defect.
 
+5b. **Mobile flow check** (React Native, only when the subtask changes a screen and `workflow-rules` has a "Mobile flow" command, e.g. Maestro): run only the flow of the changed screen once and read its result; no device or simulator available is NOT VERIFIED with the reason. Never build or install the app yourself.
 6. **UI check** (only when the subtask changes UI, and only with a browser tool such as Chrome DevTools MCP or
    Playwright MCP). Optional tools: use one only if it is in your tool list. If it is not, skip that step and write in the report what was not checked; never install or configure a tool. Start the app with the "Run the app" command and sign in with the "Test account" from
    `workflow-rules`; without them, skip. Keep it short, it is paid in tokens: open only the changed screen; at 390 and

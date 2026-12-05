@@ -20,7 +20,7 @@ Every word you write is paid for, and later steps read it again. Answer first, t
 
 ## Asking the user
 
-Only coordinators ask; subagents put open questions at the top of their report. Use your tool's question tool when it has one; otherwise end with a numbered list: `1. <question>? A) <option> (recommended) B) <option>. Blocks: <what>.` At most 3-4 questions, each with a recommendation; answer yourself what the repository answers.
+Only coordinators ask; subagents put open questions at the top of their report. Use your tool's question tool when it has one; otherwise end with a numbered list: `1. <question>? A) <option> (recommended) B) <option>. Blocks: <what>.` At most 4 questions per round, each with a recommendation; answer yourself what the repository answers. While planning a change, ask in as many rounds as it takes until the plan is complete (`team-clarify`); in delivery ask only when blocked.
 
 ## Hard boundaries
 
