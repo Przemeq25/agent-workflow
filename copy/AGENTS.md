@@ -20,11 +20,11 @@ Every word you write is paid for, and later steps read it again. Answer first, t
 
 ## Asking the user
 
-Only coordinators ask; subagents put open questions at the top of their report. Use your tool's question tool when it has one; otherwise end with a numbered list: `1. <question>? A) <option> (recommended) B) <option>. Blocks: <what>.` At most 3-4 questions, each with a recommendation; answer yourself what the repository answers.
+Only coordinators ask; subagents put open questions at the top of their report. Use your tool's question tool when it has one; otherwise end with a numbered list: `1. <question>? A) <option> (recommended) B) <option>. Blocks: <what>.` At most 4 questions per round, each with a recommendation; answer yourself what the repository answers. While planning a change, ask in as many rounds as it takes until the plan is complete (`team-clarify`); in delivery ask only when blocked.
 
 ## Hard boundaries
 
-- Never push to or merge into the default branch, plain force push (`--force`, `-f`, `+ref`) or deploy. A human merges. A task for `tech-lead` is consent to commit and push `<change branch>`, to rewrite it with `git push --force-with-lease origin <change branch>` after a rebase or squash (never any other branch) and to open PRs.
+- Never push to or merge into the default branch or plain force push (`--force`, `-f`, `+ref`). A human merges. Publishing, deploying, OTA updates and applying or resetting migrations: only when the user asked for it, and the tool asks the user to confirm each command. A task for `tech-lead` is consent to commit and push `<change branch>`, to rewrite it with `git push --force-with-lease origin <change branch>` after a rebase or squash (never any other branch) and to open PRs.
 - Do not change roles, commands, permissions, hooks, `.agents/workflow.json`, this file, the tool folders (`.claude/`, `.opencode/`, `.kilo/`, `CLAUDE.md`; copies of the roles, kept in step by a human) or `.env`. Project skills change through `/prd`, an approved design or the user.
 - A proposal is not a decision; an unanswered product decision blocks the dependent code.
 - PASS only with executed evidence; an unexecuted check is NOT VERIFIED. Never reveal or commit secrets, production data or credentials. Talk to the user in the language set by `business-rules`.

@@ -39,6 +39,17 @@ Klucze API i adresy własnych providerów (np. firmowego gatewaya) trzymaj poza 
 
 Plik z kluczem ma jedną linię, bez końcowego entera: `printf '%s' 'KLUCZ' > ~/.config/opencode/secrets/firma-key`. Nigdy nie wpisuj klucza w `opencode.json` w repo ani w `.agents/`.
 
+### Cache promptów przez gateway (Claude)
+Każde wywołanie modelu wysyła cały kontekst od nowa; z cache płacisz za powtórzoną część kilka razy mniej. Claude cache'uje tylko wtedy, gdy zapytanie ma znacznik `cache_control`, a OpenCode i Kilo nie dodają go same dla providera zgodnego z OpenAI. Dopisz go przy każdym modelu Claude:
+
+```jsonc
+"models": {
+  "anthropic/claude-sonnet-...": { "options": { "cache_control": { "type": "ephemeral" } } }
+}
+```
+
+Sprawdź, czy gateway go przekazuje: po kilku zadaniach uruchom `node tools/token-report.mjs --days 1` z repo pakietu (lub skopiuj ten plik). „Cache hit” bliski 0% oznacza, że gateway znacznik pomija; wtedy zapytaj dostawcę gatewaya o cache dla Claude albo użyj modelu z automatycznym cache (OpenAI, Gemini, DeepSeek).
+
 ## 3. Start
 1. Zrestartuj narzędzie.
 2. Uruchom `/prd`: wywiad, PRD w `context/foundation/` i 5 skilli projektu (`workflow-rules`, `business-rules`, `engineering-rules`, `testing-rules`, `review-rules`), w tym ciche komendy testów.

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
-	existsSync,
 	cpSync,
+	existsSync,
 	lstatSync,
 	mkdirSync,
 	mkdtempSync,
@@ -54,7 +54,10 @@ test("init creates openspec/, and a project with the old work/ still validates w
 	run(dir, "init");
 	assert.ok(existsSync(join(dir, "openspec/changes/.gitkeep")));
 	assert.ok(!existsSync(join(dir, "work")));
-	assert.match(read(dir, "AGENTS.md"), /openspec\/changes\/\[<group>\/\]<ID>\//);
+	assert.match(
+		read(dir, "AGENTS.md"),
+		/openspec\/changes\/\[<group>\/\]<ID>\//,
+	);
 	const legacy = project();
 	run(legacy, "init");
 	spawnSync("git", ["mv", "openspec", "work"], { cwd: legacy });
@@ -554,6 +557,49 @@ test("opencode and kilo agents cannot push to the protected branches", () => {
 	}
 });
 
+test("opencode and kilo: critical commands ask, project bashAsk adds to them, read-only roles stay denied", () => {
+	const dir = project();
+	assert.equal(run(dir, "init", "--yes", "--tools", "kilo,opencode").status, 0);
+	const cfgPath = join(dir, ".agents", "workflow.json");
+	const cfg = JSON.parse(read(dir, ".agents/workflow.json"));
+	cfg.opencode = { ...cfg.opencode, bashAsk: ["fly deploy*"] };
+	writeFileSync(cfgPath, JSON.stringify(cfg));
+	assert.equal(run(dir, "sync").status, 0);
+	for (const tool of ["kilo", "opencode"]) {
+		const lead = read(dir, `.${tool}/agents/tech-lead.md`);
+		assert.match(lead, /"npm publish\*": ask/);
+		assert.match(lead, /"\*prisma migrate deploy\*": ask/);
+		assert.match(lead, /"fly deploy\*": ask/);
+		assert.match(lead, /"gh pr merge\*": deny/);
+		assert.doesNotMatch(read(dir, `.${tool}/agents/code-reviewer.md`), /: ask/);
+	}
+});
+
+test("opencode and kilo subagents may load only project rules, their own and configured skills", () => {
+	const dir = project();
+	assert.equal(run(dir, "init", "--yes", "--tools", "kilo,opencode").status, 0);
+	const cfgPath = join(dir, ".agents", "workflow.json");
+	const cfg = JSON.parse(read(dir, ".agents/workflow.json"));
+	cfg.skillAccess = { implementer: ["tanstack-form"] };
+	writeFileSync(cfgPath, JSON.stringify(cfg));
+	assert.equal(run(dir, "sync").status, 0);
+	for (const tool of ["kilo", "opencode"]) {
+		const impl = read(dir, `.${tool}/agents/implementer.md`);
+		assert.match(
+			impl,
+			/ {2}skill:\n {4}"\*": deny\n {4}"\*-rules": allow\n {4}"team-\*": allow\n {4}"team-verification": allow\n {4}"tanstack-form": allow/,
+		);
+		assert.match(
+			read(dir, `.${tool}/agents/code-reviewer.md`),
+			/ {2}skill:\n {4}"\*": deny\n {4}"\*-rules": allow\n/,
+		);
+		assert.doesNotMatch(
+			read(dir, `.${tool}/agents/tech-lead.md`),
+			/ {2}skill:/,
+		);
+	}
+});
+
 test("mcp servers per role: allowed for listed roles, switched off for the others", () => {
 	const dir = project();
 	assert.equal(
@@ -619,7 +665,10 @@ test("aktualizuj.mjs: preview writes nothing, updates unedited files, keeps edit
 	assert.ok(lstatSync(join(dst, ".claude", "skills")).isSymbolicLink());
 	// local state: model line, project files, an edited file, an own agent
 	const pmText = readFileSync(join(dst, pm), "utf8");
-	writeFileSync(join(dst, pm), pmText.replace(/^---\n/, "---\nmodel: my/model\n"));
+	writeFileSync(
+		join(dst, pm),
+		pmText.replace(/^---\n/, "---\nmodel: my/model\n"),
+	);
 	writeFileSync(join(dst, ".agents", "workflow.json"), '{"mine":true}\n');
 	w(dst, ".agents/skills/business-rules/SKILL.md", "MINE\n");
 	w(dst, ".kilo/agents/own.md", "---\nname: own\n---\nown\n");
@@ -628,10 +677,17 @@ test("aktualizuj.mjs: preview writes nothing, updates unedited files, keeps edit
 	// new version: pm changed, delivery changed, an obsolete file
 	const srcPm = join(src, pm);
 	writeFileSync(srcPm, `${readFileSync(srcPm, "utf8")}\nNEW LINE\n`);
-	writeFileSync(join(src, edited), `${readFileSync(join(src, edited), "utf8")}\nNEW\n`);
+	writeFileSync(
+		join(src, edited),
+		`${readFileSync(join(src, edited), "utf8")}\nNEW\n`,
+	);
 	w(dst, ".agents/docs/old.md", "old\n");
-	const m = JSON.parse(readFileSync(join(dst, ".agents", ".installed.json"), "utf8"));
-	m.files[".agents/docs/old.md"] = createHash("sha256").update("old\n").digest("hex");
+	const m = JSON.parse(
+		readFileSync(join(dst, ".agents", ".installed.json"), "utf8"),
+	);
+	m.files[".agents/docs/old.md"] = createHash("sha256")
+		.update("old\n")
+		.digest("hex");
 	writeFileSync(join(dst, ".agents", ".installed.json"), JSON.stringify(m));
 	const r = run("--apply");
 	assert.equal(r.status, 0, r.stderr);
@@ -639,9 +695,15 @@ test("aktualizuj.mjs: preview writes nothing, updates unedited files, keeps edit
 	assert.match(after, /NEW LINE/);
 	assert.match(after, /^model: my\/model$/m);
 	assert.equal(readFileSync(join(dst, edited), "utf8"), "edited locally\n");
-	assert.equal(readFileSync(join(dst, ".agents", "workflow.json"), "utf8"), '{"mine":true}\n');
 	assert.equal(
-		readFileSync(join(dst, ".agents", "skills", "business-rules", "SKILL.md"), "utf8"),
+		readFileSync(join(dst, ".agents", "workflow.json"), "utf8"),
+		'{"mine":true}\n',
+	);
+	assert.equal(
+		readFileSync(
+			join(dst, ".agents", "skills", "business-rules", "SKILL.md"),
+			"utf8",
+		),
 		"MINE\n",
 	);
 	assert.ok(existsSync(join(dst, ".kilo/agents/own.md")));
@@ -650,8 +712,12 @@ test("aktualizuj.mjs: preview writes nothing, updates unedited files, keeps edit
 	run("--apply", "--force");
 	assert.notEqual(readFileSync(join(dst, edited), "utf8"), "edited locally\n");
 	// refuses source == target
-	const same = spawnSync("node", [join(src, "aktualizuj.mjs"), "--target", src], {
-		encoding: "utf8",
-	});
+	const same = spawnSync(
+		"node",
+		[join(src, "aktualizuj.mjs"), "--target", src],
+		{
+			encoding: "utf8",
+		},
+	);
 	assert.equal(same.status, 2);
 });

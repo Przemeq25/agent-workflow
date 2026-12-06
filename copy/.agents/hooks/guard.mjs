@@ -52,6 +52,37 @@ const block = (reason) => {
 	process.exit(2);
 };
 
+// Critical commands are not blocked: the user is asked to confirm each one (publishing, production deploys, OTA
+// updates, pushing images, applying or resetting migrations), plus the project's own `guard.askCommands`.
+const ASK = [
+	[/\b(npm|pnpm)\s+publish\b|\byarn\s+npm\s+publish\b/, "publishes a package"],
+	[/\bvercel\b[^\n]*--prod\b/, "deploys to production"],
+	[
+		/\beas\s+(submit|update)\b|\bexpo\s+publish\b/,
+		"publishes the mobile app or an OTA update to users",
+	],
+	[
+		/\bprisma\s+(migrate\s+(deploy|reset)|db\s+push)\b|--accept-data-loss\b/,
+		"applies or resets database migrations",
+	],
+	[/\bdocker\s+push\b/, "pushes an image"],
+	...(config.askCommands ?? []).map(([re, reason]) => [new RegExp(re), reason]),
+];
+let askReason;
+const ask = () => {
+	if (!askReason) process.exit(0);
+	process.stdout.write(
+		JSON.stringify({
+			hookSpecificOutput: {
+				hookEventName: "PreToolUse",
+				permissionDecision: "ask",
+				permissionDecisionReason: `Critical command: it ${askReason}. Run it only if you asked for it.`,
+			},
+		}),
+	);
+	process.exit(0);
+};
+
 // Files no agent changes: managed workflow files, configuration, tool adapters, rules files, secrets.
 const PROTECTED = [
 	/(^|\/)\.agents\/(agents|commands|hooks|templates|docs)\//,
@@ -207,4 +238,9 @@ if (role === "read-only") {
 		);
 }
 
-process.exit(0);
+for (const [re, reason] of ASK)
+	if (re.test(cmd)) {
+		askReason = reason;
+		break;
+	}
+ask();

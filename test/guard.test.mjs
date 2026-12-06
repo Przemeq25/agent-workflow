@@ -117,6 +117,49 @@ test("project config from .agents/workflow.json", () => {
 	assert.equal(edit(d, "qa", "/r/src/x.test.ts"), 0);
 });
 
+const decision = (dir, role, command) => {
+	const r = spawnSync("node", role ? [GUARD, "--role", role] : [GUARD], {
+		input: JSON.stringify({ tool_name: "Bash", tool_input: { command } }),
+		encoding: "utf8",
+		env: { ...process.env, CLAUDE_PROJECT_DIR: dir },
+	});
+	if (r.status !== 0) return "block";
+	return r.stdout
+		? JSON.parse(r.stdout).hookSpecificOutput.permissionDecision
+		: "allow";
+};
+
+test("publishing, deploying and applying migrations ask the user instead of being blocked", () => {
+	const d = project({
+		guard: { askCommands: [["\\bfly\\s+deploy\\b", "deploys the app"]] },
+	});
+	for (const cmd of [
+		"npm publish",
+		"pnpm publish --access public",
+		"npx vercel deploy --prod",
+		"npx eas submit -p ios",
+		"eas update --branch production",
+		"npx prisma migrate deploy",
+		"npx prisma migrate reset --force",
+		"npx prisma db push",
+		"npx prisma db push --accept-data-loss",
+		"docker push registry/app:1",
+		"fly deploy",
+	])
+		assert.equal(decision(d, null, cmd), "ask", cmd);
+	for (const cmd of [
+		"npx prisma migrate dev --create-only --name rooms",
+		"npx prisma validate",
+		"npx vercel env pull",
+		"git commit -m 'release update notes'",
+		"git push -u origin PROJ-12",
+		"npm run test",
+	])
+		assert.equal(decision(d, null, cmd), "allow", cmd);
+	assert.equal(decision(d, null, "git push origin main"), "block");
+	assert.equal(decision(d, "read-only", "npm publish"), "block");
+});
+
 test("invalid config blocks everything", () => {
 	const d = project();
 	mkdirSync(join(d, ".agents"), { recursive: true });

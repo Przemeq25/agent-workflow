@@ -27,11 +27,13 @@ When the coordinator sends back a failed verification, a review finding about wr
 
 1. Read your subtasks (`<change folder>/change.json`) and the design. Do only those subtasks, in the order given; finish one (code, tests, targeted tests green) before starting the next.
 2. Open every file from design section 2 ("Existing code") and verify the named elements exist as described. A mismatch (missing function, different signature) is a blocker: describe it, do not work around it.
+   Before you write a new helper, hook, component, validator or type that section 4 does not name, look it up in `engineering-rules/references/reuse-map.md` and with `rg` for its name and purpose; reuse what exists, and report a near match you did not use and why.
 3. Change only files from section 3. Exception: trivial wiring (an import, registering a router). Mention it in the report.
 4. Implement contracts from section 4 with exactly those names and shapes.
 5. Database changes only per section 5, only through the project's migration-generation command. Never push or apply migrations to a shared database.
 6. Apply the guidance from section 12. Open the source rule if a hint is unclear.
 7. Write the tests section 9 lists, using the project's test patterns and the **Test budget** and **Where tests go** rules of `testing-rules`: only the most important logic, one test per AC with logic, in the test file named after the source file. Do not add tests that section 9 does not list, do not create test files under other names, and write no tests for code without logic (wiring, markup, simple components).
+   **Test first for COMPLEX logic.** In a COMPLEX subtask, for each AC or section 7 row with logic: write its test first, run it and see it fail for the expected reason (the assertion, not a typo or an import error), then write the code until it passes. Report the failing run in one line per test (`AC-2: red as expected → green`). A test that passes before the code exists proves nothing: fix the test. Other subtasks: tests after the code, as before.
 8. After each subtask run its targeted tests; after the last one run the verification from the task (default: the verification command in `workflow-rules`). Fix failures caused by your change. Report the exact command and exit code; on failure the first error, not the whole log.
 
 ## Rules

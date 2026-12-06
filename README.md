@@ -33,6 +33,32 @@ then runs one screenshot test per width against the image (only the named region
 only on failure, at most 2 rounds. Nothing runs without "visual check: yes" and the "Visual check" command in
 `workflow-rules`; `qa` does not repeat a passing check.
 
+## Planning: clarify until the plan is complete
+
+`pm`, `tech-lead` (single task or feature) and `/prd` load `team-clarify` before writing a proposal: they walk twelve
+decision branches (goal, users and permissions, flow, data, states and texts, edge cases, integrations, platforms,
+technical choices, rollout, scope, done), answer from the repository what it answers, and ask the rest in rounds of
+up to four questions with recommendations, as many rounds as it takes. Then they read the whole plan back in one
+block for an explicit "ok". Answers become AC, edge cases, decisions and out of scope in the proposal.
+
+## Stack packs, confirmations and the reuse map
+
+`/prd` reads `.agents/templates/stacks/` (Next.js, React with Vite, React Native, Prisma, Node backend) for quiet
+commands, topic files and review hints, and checks them against the repository. It also writes
+`engineering-rules/references/reuse-map.md`: where shared helpers, hooks, components, API clients, validators and
+types live, with their main exports. `tech-lead`, `implementer` and `/review` check it (then `rg`) before new shared
+code is written, so existing code is reused instead of duplicated.
+
+Critical commands are never blocked, but the user confirms each one: publishing (`npm publish`), production deploys
+(`vercel --prod`), mobile publishing and OTA updates (`eas submit|update`), `docker push`, applying or resetting
+migrations (`prisma migrate deploy|reset`, `prisma db push`). Agents run them only when asked. Add project-specific
+ones with `guard.askCommands` (Claude Code) and `opencode.bashAsk` / `kilo.bashAsk` in `.agents/workflow.json`.
+
+In OpenCode and Kilo, subagents (`implementer`, `qa`, `code-reviewer`, `scout`, `clerk`) may load only the project
+rules (`*-rules`), the workflow skills (`team-*`) and names listed in `skillAccess.<role>` of `.agents/workflow.json`;
+technology skills stay with `tech-lead`, whose design carries their extract. Each skill an agent may load is sent
+with every model call, so this also saves tokens.
+
 ## Feature specs: the PRD is the map, specs are the current behaviour
 
 The PRD keeps one line per feature (`F-07 Room photos · FR-21 · done · code: … · changes: …`), so every
@@ -59,6 +85,19 @@ re-reviews only the rows marked for it, and marks the draft PR ready. The unatte
 because it merges subtasks without a human.
 
 Designs have a length budget (STANDARD 2,000 words, COMPLEX 3,500): every later step reads them again.
+
+## Prompt caching through a gateway (OpenCode, Kilo)
+
+Claude caches a prompt only when the request carries a `cache_control` marker. OpenCode and Kilo do not add one for
+an OpenAI-compatible provider (a gateway such as Kilo Gateway), so every model call pays the whole prompt again.
+Add it per Claude model in `opencode.json` (verified with OpenCode 1.x and 2.x: the option is sent as the top-level
+`cache_control` of the request, Anthropic's automatic caching):
+
+```jsonc
+"models": { "anthropic/claude-sonnet-...": { "options": { "cache_control": { "type": "ephemeral" } } } }
+```
+
+Whether the gateway forwards it is up to the gateway: check the cache hit rate with `tools/token-report.mjs`.
 
 ## Where the credits go: `tools/token-report.mjs`
 

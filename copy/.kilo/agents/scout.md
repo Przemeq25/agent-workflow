@@ -24,6 +24,10 @@ permission:
     "head *": allow
     "tail *": allow
     "wc *": allow
+  skill:
+    "*": deny
+    "*-rules": allow
+    "team-*": allow
   "chrome-devtools_*": deny
   "playwright_*": deny
   "figma_*": deny

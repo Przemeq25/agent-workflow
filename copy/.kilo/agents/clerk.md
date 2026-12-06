@@ -42,6 +42,22 @@ permission:
     "git push */master *": deny
     "git push * +master": deny
     "git push * +master *": deny
+    "npm publish*": ask
+    "pnpm publish*": ask
+    "yarn npm publish*": ask
+    "*vercel*--prod*": ask
+    "*eas submit*": ask
+    "*eas update*": ask
+    "*expo publish*": ask
+    "*prisma migrate deploy*": ask
+    "*prisma migrate reset*": ask
+    "*prisma db push*": ask
+    "*--accept-data-loss*": ask
+    "docker push*": ask
+  skill:
+    "*": deny
+    "*-rules": allow
+    "team-*": allow
   "chrome-devtools_*": deny
   "playwright_*": deny
   "figma_*": deny

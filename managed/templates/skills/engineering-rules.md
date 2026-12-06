@@ -24,6 +24,7 @@ introduces or changes a topic updates its file in the same PR (design section 3)
 | Topic | File | Read when |
 |---|---|---|
 | <fill> (e.g. configuration and env) | `references/<fill>.md` | <fill> (e.g. the change reads a setting or a flag) |
+| Reuse map | `references/reuse-map.md` | the change adds a helper, hook, component, API client, validator or shared type: reuse before you write |
 | UI tokens | `references/ui-tokens.md` | the change touches UI (written by `/prd design`) |
 | UI components | `references/ui-components.md` | the change adds or changes UI |
 | UI patterns | `references/ui-patterns.md` | the change adds or changes UI |
