@@ -86,6 +86,43 @@ because it merges subtasks without a human.
 
 Designs have a length budget (STANDARD 2,000 words, COMPLEX 3,500): every later step reads them again.
 
+## T3 Code (the agent-orchestrator fork): `tools/install-t3.mjs`
+
+T3 Code runs an agent CLI and adds threads, worktrees, diffs, approvals on the phone and durable workflows; this
+package adds the roles, rules, specs and review. The default is Kilo CLI, which T3 runs over ACP (Settings →
+Providers → Kilo), so every model goes through Kilo Gateway; `--agent opencode` installs for OpenCode instead.
+Install the workflow into each project you open in T3:
+
+```
+node tools/install-t3.mjs /path/to/project            # preview
+node tools/install-t3.mjs /path/to/project --apply    # install or update (rerun after pulling this repo)
+node tools/install-t3.mjs /path/to/project --apply --models high=kilo/anthropic/claude-opus-…,standard=…,low=…
+```
+
+It copies only what that agent uses (AGENTS.md, `.agents/`, `.kilo/` or `.opencode/`, `openspec/`; no Claude
+files), overwrites managed files, creates project files only when missing, writes `t3.models` (models per tier),
+a `t3.json` Setup action that installs dependencies in new worktrees, and `.agents/t3-guards.json`: the deny and
+ask command rules from `.agents/workflow.json`.
+
+With Kilo it also:
+
+- writes each role's and command's model from `--models` into `.kilo/agents/` and `.kilo/commands/`;
+- keeps `kilo.json`: `enabled_providers: ["kilo"]` (the model picker offers only Kilo Gateway models) and the same
+  command rules for Kilo's built-in modes (`code`, `ask`, `debug`, …), keeping your other keys.
+
+In T3 Code, pick `tech-lead` (or `pm`) in the thread's mode option: those are our roles, and Kilo starts the
+subagents (implementer, qa, …) itself with their own models and permissions. Set these in the Kilo provider's
+**Environment**: `KILO_API_KEY`, `KILO_TELEMETRY_LEVEL=off`, `KILO_DISABLE_SESSION_INGEST=1` (otherwise a
+signed-in Kilo CLI copies every session, prompts and code included, to Kilo's cloud session history),
+`KILO_DISABLE_SHARE=1` and `KILO_DISABLE_MODELS_FETCH=1`. With these, Kilo CLI talks only to the Kilo API and
+gateway (verified with Kilo CLI 7.8.32 against a mock gateway).
+
+Why the guard file: in Full access and Auto, T3 Code approves whatever the agent asks about, so an agent's "ask"
+rule silently became "allow". The fork (branch `feat/agent-workflow-guards`) checks the project's
+`t3-guards.json` first in every mode, for OpenCode sessions and for ACP agents such as Kilo: a push to the default
+branch is refused and a publish, deploy or migration waits for your approval, also on the phone. T3 only sees the
+commands the agent asks about, which is why the same rules are also in `kilo.json` and the role files.
+
 ## Prompt caching through a gateway (OpenCode, Kilo)
 
 Claude caches a prompt only when the request carries a `cache_control` marker. OpenCode and Kilo do not add one for
