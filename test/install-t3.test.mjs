@@ -34,6 +34,8 @@ test("install-t3: OpenCode files, guards, t3.json; no Claude or Kilo files", () 
 	const r = run(
 		dir,
 		"--apply",
+		"--agent",
+		"opencode",
 		"--models",
 		"high=kilo/opus,standard=kilo/sonnet",
 	);
@@ -54,6 +56,7 @@ test("install-t3: OpenCode files, guards, t3.json; no Claude or Kilo files", () 
 		"CLAUDE.md",
 		".agents/hooks",
 		"aktualizuj.mjs",
+		"kilo.json",
 	])
 		assert.equal(existsSync(join(dir, rel)), false, rel);
 	const cfg = JSON.parse(read(dir, ".agents/workflow.json"));
@@ -112,4 +115,54 @@ test("install-t3: rerun keeps project files, follows workflow.json, removes stal
 		run(dir, "--apply").stdout.trim().split("\n")[0],
 		"keep    t3.json  (exists; add a Setup action yourself if worktrees need dependencies)",
 	);
+});
+
+test("install-t3: Kilo by default, models per tier in agent files, kilo.json keeps other keys", () => {
+	const dir = mkdtempSync(join(tmpdir(), "aw-t3-"));
+	writeFileSync(
+		join(dir, "kilo.json"),
+		JSON.stringify({
+			instructions: ["docs/x.md"],
+			permission: {
+				edit: "allow",
+				bash: { "make deploy*": "ask", "npm publish*": "allow" },
+			},
+		}),
+	);
+	const r = run(
+		dir,
+		"--apply",
+		"--models",
+		"high=kilo/opus,standard=kilo/sonnet",
+	);
+	assert.equal(r.status, 0, r.stderr);
+	for (const rel of [
+		".kilo/agents/tech-lead.md",
+		".kilo/commands/review.md",
+		".agents/t3-guards.json",
+	])
+		assert.ok(existsSync(join(dir, rel)), rel);
+	for (const rel of [".opencode", ".claude", "CLAUDE.md"])
+		assert.equal(existsSync(join(dir, rel)), false, rel);
+	assert.deepEqual(JSON.parse(read(dir, ".agents/workflow.json")).tools, [
+		"kilo",
+	]);
+	assert.match(read(dir, ".kilo/agents/tech-lead.md"), /^model: kilo\/opus$/m);
+	assert.match(
+		read(dir, ".kilo/agents/implementer.md"),
+		/^model: kilo\/sonnet$/m,
+	);
+	assert.doesNotMatch(read(dir, ".kilo/agents/clerk.md"), /^model:/m);
+	const kilo = JSON.parse(read(dir, "kilo.json"));
+	assert.deepEqual(kilo.instructions, ["docs/x.md"]);
+	assert.deepEqual(kilo.enabled_providers, ["kilo"]);
+	assert.equal(kilo.permission.edit, "allow");
+	const bash = kilo.permission.bash;
+	assert.equal(Object.keys(bash)[0], "*");
+	assert.equal(bash["make deploy*"], "ask");
+	// Our rule wins over the project's own entry for the same pattern.
+	assert.equal(bash["npm publish*"], "ask");
+	assert.equal(bash["git push * main"], "deny");
+	// A rerun keeps the saved tier models and changes nothing.
+	assert.equal(run(dir, "--apply").stdout.split("\n")[0], "Nothing to change.");
 });

@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 // Installs the agent workflow into a project opened in T3 Code (the fork Przemeq25/agent-orchestrator-):
-// only the files T3 with OpenCode uses, plus `.agents/t3-guards.json`, the command rules the fork enforces in
-// every permission mode, and a `t3.json` Setup action when the project has none.
+// only the files the agent T3 drives uses (Kilo CLI over ACP by default, or OpenCode), plus
+// `.agents/t3-guards.json`, the command rules the fork enforces in every permission mode, and a `t3.json` Setup
+// action when the project has none. For Kilo it also keeps `kilo.json`: only the Kilo provider, and the command
+// rules for Kilo's built-in modes.
 //
 //   node tools/install-t3.mjs <project dir>                       preview (nothing is written)
 //   node tools/install-t3.mjs <project dir> --apply               install or update
+//   ... --agent opencode                                          T3 drives OpenCode instead of Kilo
 //   ... --models high=kilo/anthropic/claude-opus-4.8,standard=kilo/anthropic/claude-sonnet-4.8,low=…
 //
-// Managed files (roles, commands, docs, templates, team-* skills, OpenCode adapters, AGENTS.md) are overwritten;
+// Managed files (roles, commands, docs, templates, team-* skills, agent adapters, AGENTS.md) are overwritten;
 // a managed file removed upstream is deleted. Project files (`.agents/workflow.json`, project skills, openspec/,
 // t3.json) are only created when missing. The guard file is regenerated from `.agents/workflow.json` each run.
 import {
@@ -36,12 +39,14 @@ const opt = (name) => {
 	return i >= 0 ? args[i + 1] : undefined;
 };
 const APPLY = args.includes("--apply");
+const AGENT = opt("--agent") ?? "kilo";
 const target = args.find(
-	(a, i) => !a.startsWith("--") && args[i - 1] !== "--models",
+	(a, i) =>
+		!a.startsWith("--") && !["--models", "--agent"].includes(args[i - 1]),
 );
-if (!target) {
+if (!target || !["kilo", "opencode"].includes(AGENT)) {
 	console.error(
-		"Usage: node tools/install-t3.mjs <project dir> [--apply] [--models high=…,standard=…,low=…]",
+		"Usage: node tools/install-t3.mjs <project dir> [--apply] [--agent kilo|opencode] [--models high=…,standard=…,low=…]",
 	);
 	process.exit(2);
 }
@@ -57,8 +62,8 @@ if (!existsSync(join(SOURCE, ".agents"))) {
 	process.exit(2);
 }
 
-// What T3 with OpenCode reads. Not copied: .claude/, .kilo/, CLAUDE.md, the Claude Code guard hook, the Polish
-// copy instructions and their updater.
+// What T3 with the chosen agent reads. Not copied: .claude/, the other agent's adapters, CLAUDE.md, the Claude
+// Code guard hook, the Polish copy instructions and their updater.
 const MANAGED = [
 	"AGENTS.md",
 	".agents/agents/",
@@ -66,8 +71,8 @@ const MANAGED = [
 	".agents/docs/",
 	".agents/templates/",
 	".agents/skills/team-",
-	".opencode/agents/",
-	".opencode/commands/",
+	`.${AGENT}/agents/`,
+	`.${AGENT}/commands/`,
 ];
 const ONCE = [".agents/workflow.json", ".agents/skills/", "openspec/"];
 const MANIFEST = ".agents/.t3-installed.json";
@@ -100,22 +105,59 @@ const write = (rel, content, why) => {
 	}
 };
 
+// Models per tier (t3.models in workflow.json): --models wins over the project's saved entry.
+const cfgFile = join(DST, ".agents/workflow.json");
+const savedCfg = existsSync(cfgFile)
+	? JSON.parse(readFileSync(cfgFile, "utf8"))
+	: undefined;
+const models = opt("--models");
+const tiers = models
+	? Object.fromEntries(
+			models.split(",").map((pair) => {
+				const [tier, model] = pair.split("=");
+				if (!["high", "standard", "low"].includes(tier) || !model) {
+					console.error(
+						`Bad --models entry "${pair}": use high=…,standard=…,low=…`,
+					);
+					process.exit(2);
+				}
+				return [tier, model];
+			}),
+		)
+	: {};
+const tierModels = { ...savedCfg?.t3?.models, ...tiers };
+
+// Kilo takes each agent's and command's model from its own file; the tier is in the .agents/ source.
+const KILO_ADAPTER = /^\.kilo\/(agents|commands)\/([^/]+)\.md$/;
+function withTierModel(rel, content) {
+	const m = AGENT === "kilo" && rel.match(KILO_ADAPTER);
+	if (!m || /^model:/m.test(content)) return content;
+	const src = join(SOURCE, ".agents", m[1], `${m[2]}.md`);
+	const tier = existsSync(src)
+		? readFileSync(src, "utf8").match(/^tier:\s*(\S+)/m)?.[1]
+		: undefined;
+	const model = tierModels[tier];
+	if (!model) return content;
+	return content.replace(
+		/^(---\r?\n[\s\S]*?)(\r?\n---)/,
+		`$1\nmodel: ${model}$2`,
+	);
+}
+
 // 1. Managed and project files from copy/.
 const installed = [];
 for (const rel of walk(SOURCE)) {
 	const content = readFileSync(join(SOURCE, rel), "utf8");
 	if (isManaged(rel)) {
 		installed.push(rel);
-		write(rel, content);
+		write(rel, withTierModel(rel, content));
 	} else if (isOnce(rel) && !existsSync(join(DST, rel))) {
 		if (rel === ".agents/workflow.json") {
-			// T3 drives OpenCode: generate only its adapters.
+			// T3 drives one agent: generate only its adapters.
 			const cfg = JSON.parse(content);
-			write(
-				rel,
-				`${JSON.stringify({ ...cfg, tools: ["opencode"] }, null, "\t")}\n`,
-				"new project config",
-			);
+			const next = { ...cfg, tools: [AGENT] };
+			if (models) next.t3 = { ...cfg.t3, models: tiers };
+			write(rel, `${JSON.stringify(next, null, "\t")}\n`, "new project config");
 		} else write(rel, content);
 	}
 }
@@ -135,56 +177,55 @@ write(
 	`${JSON.stringify({ source: "agent-workflow", files: installed.sort() }, null, "\t")}\n`,
 );
 
-// 3. Models per tier for delegated roles (t3.models in workflow.json).
-const models = opt("--models");
-const cfgFile = join(DST, ".agents/workflow.json");
-if (models) {
-	const tiers = Object.fromEntries(
-		models.split(",").map((pair) => {
-			const [tier, model] = pair.split("=");
-			if (!["high", "standard", "low"].includes(tier) || !model) {
-				console.error(
-					`Bad --models entry "${pair}": use high=…,standard=…,low=…`,
-				);
-				process.exit(2);
-			}
-			return [tier, model];
-		}),
-	);
-	const base = existsSync(cfgFile)
-		? JSON.parse(readFileSync(cfgFile, "utf8"))
-		: JSON.parse(readFileSync(join(SOURCE, ".agents/workflow.json"), "utf8"));
-	const next = {
-		...base,
-		t3: { ...base.t3, models: { ...base.t3?.models, ...tiers } },
-	};
-	if (!existsSync(cfgFile)) next.tools = ["opencode"];
+// 3. Models per tier kept for the next run and for delegate_task.
+if (models && savedCfg)
 	write(
 		".agents/workflow.json",
-		`${JSON.stringify(next, null, "\t")}\n`,
+		`${JSON.stringify({ ...savedCfg, t3: { ...savedCfg.t3, models: tierModels } }, null, "\t")}\n`,
 		"t3.models",
 	);
-}
 
 // 4. Command rules the fork adds to every session of this project (same patterns as the OpenCode adapters).
 const configRoot = APPLY || existsSync(cfgFile) ? DST : SOURCE;
 const cfg = loadConfig(configRoot, { tools: [] });
+const denyList = [
+	...ALWAYS_DENY,
+	...protectedPushDeny(cfg),
+	...(cfg[AGENT]?.bashDeny ?? cfg.opencode?.bashDeny ?? []),
+];
+const askList = [
+	...ALWAYS_ASK,
+	...(cfg[AGENT]?.bashAsk ?? cfg.opencode?.bashAsk ?? []),
+];
 const rule = (resource, effect) => ({ action: "shell", resource, effect });
 const guards = {
 	$comment:
-		"Generated by agent-workflow tools/install-t3.mjs from .agents/workflow.json (guard.defaultBranch, opencode.bashDeny, opencode.bashAsk). Do not edit: rerun the installer.",
+		"Generated by agent-workflow tools/install-t3.mjs from .agents/workflow.json (guard.defaultBranch, <agent>.bashDeny, <agent>.bashAsk). Do not edit: rerun the installer.",
 	rules: [
-		...[
-			...ALWAYS_DENY,
-			...protectedPushDeny(cfg),
-			...(cfg.opencode?.bashDeny ?? []),
-		].map((r) => rule(r, "deny")),
-		...[...ALWAYS_ASK, ...(cfg.opencode?.bashAsk ?? [])].map((r) =>
-			rule(r, "ask"),
-		),
+		...denyList.map((r) => rule(r, "deny")),
+		...askList.map((r) => rule(r, "ask")),
 	],
 };
 write(GUARDS, `${JSON.stringify(guards, null, "\t")}\n`);
+
+// 4b. Kilo: only the Kilo provider (every model through Kilo Gateway), and the same command rules for Kilo's
+// built-in modes (code, ask, debug, …), which carry none of their own. Other kilo.json keys are kept.
+if (AGENT === "kilo") {
+	const file = join(DST, "kilo.json");
+	const old = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+	const bash = { "*": "allow" };
+	for (const [k, v] of Object.entries(old.permission?.bash ?? {}))
+		if (!denyList.includes(k) && !askList.includes(k)) bash[k] = v;
+	for (const r of denyList) bash[r] = "deny";
+	for (const r of askList) bash[r] = "ask";
+	const next = {
+		$schema: "https://app.kilo.ai/config.json",
+		...old,
+		enabled_providers: old.enabled_providers ?? ["kilo"],
+		permission: { ...old.permission, bash },
+	};
+	write("kilo.json", `${JSON.stringify(next, null, "\t")}\n`);
+}
 
 // 5. t3.json with a Setup action that installs dependencies in each new worktree.
 const lockfiles = [
@@ -224,7 +265,9 @@ if (!existsSync(join(DST, "t3.json"))) {
 
 console.log(actions.length ? actions.join("\n") : "Nothing to change.");
 console.log(
-	APPLY
-		? `\nInstalled into ${DST}. Commit AGENTS.md, .agents/, .opencode/, openspec/ and t3.json. Then in T3 Code: Settings → Providers, enable only OpenCode for this project; run /prd if the five project skills are missing.`
-		: "\nPreview only. Run again with --apply to write.",
+	!APPLY
+		? "\nPreview only. Run again with --apply to write."
+		: AGENT === "kilo"
+			? `\nInstalled into ${DST}. Commit AGENTS.md, .agents/, .kilo/, kilo.json, openspec/ and t3.json. Then in T3 Code: Settings → Providers → Kilo → Environment: KILO_API_KEY, KILO_TELEMETRY_LEVEL=off, KILO_DISABLE_SESSION_INGEST=1, KILO_DISABLE_SHARE=1, KILO_DISABLE_MODELS_FETCH=1. Pick the tech-lead (or pm) mode in the thread's model options; run /prd if the five project skills are missing.`
+			: `\nInstalled into ${DST}. Commit AGENTS.md, .agents/, .opencode/, openspec/ and t3.json. Then in T3 Code: Settings → Providers, enable only OpenCode for this project; run /prd if the five project skills are missing.`,
 );
