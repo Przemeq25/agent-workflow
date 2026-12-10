@@ -166,3 +166,42 @@ test("install-t3: Kilo by default, models per tier in agent files, kilo.json kee
 	// A rerun keeps the saved tier models and changes nothing.
 	assert.equal(run(dir, "--apply").stdout.split("\n")[0], "Nothing to change.");
 });
+
+test("install-better: bettercode.json gets Setup and the update action once; CLI subcommand works", () => {
+	const dir = mkdtempSync(join(tmpdir(), "aw-better-"));
+	writeFileSync(join(dir, "pnpm-lock.yaml"), "");
+	const bin = resolve(
+		fileURLToPath(import.meta.url),
+		"../../bin/agent-workflow.mjs",
+	);
+	const r = spawnSync("node", [bin, "install-better", dir, "--apply"], {
+		encoding: "utf8",
+	});
+	assert.equal(r.status, 0, r.stderr);
+	assert.equal(existsSync(join(dir, "t3.json")), false);
+	assert.ok(existsSync(join(dir, ".kilo/agents/tech-lead.md")));
+	const names = (f) => JSON.parse(read(dir, f)).scripts.map((x) => x.name);
+	assert.deepEqual(names("bettercode.json"), ["Setup", "Aktualizuj workflow"]);
+	const update = JSON.parse(read(dir, "bettercode.json")).scripts[1];
+	assert.match(
+		update.command,
+		/agent-workflow install-better \. --apply --agent kilo$/,
+	);
+
+	const other = mkdtempSync(join(tmpdir(), "aw-better-"));
+	writeFileSync(
+		join(other, "bettercode.json"),
+		JSON.stringify({
+			iconPath: "x.png",
+			scripts: [{ name: "Dev", command: "pnpm dev" }],
+		}),
+	);
+	assert.equal(run(other, "--apply", "--host", "better").status, 0);
+	assert.equal(run(other, "--apply", "--host", "better").status, 0);
+	const cfg = JSON.parse(read(other, "bettercode.json"));
+	assert.equal(cfg.iconPath, "x.png");
+	assert.deepEqual(
+		cfg.scripts.map((x) => x.name),
+		["Dev", "Aktualizuj workflow"],
+	);
+});

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Installs the agent workflow into a project opened in T3 Code (the fork Przemeq25/agent-orchestrator-):
+// Installs the agent workflow into a project opened in T3 Code (the fork Przemeq25/agent-orchestrator-) or, with
+// `--host better`, in Better Code (whoyoux/better-code, a T3 Code fork that reads `bettercode.json`):
 // only the files the agent T3 drives uses (Kilo CLI over ACP by default, or OpenCode), plus
 // `.agents/t3-guards.json`, the command rules the fork enforces in every permission mode, and a `t3.json` Setup
 // action when the project has none. For Kilo it also keeps `kilo.json`: only the Kilo provider, and the command
@@ -8,6 +9,8 @@
 //   node tools/install-t3.mjs <project dir>                       preview (nothing is written)
 //   node tools/install-t3.mjs <project dir> --apply               install or update
 //   ... --agent opencode                                          T3 drives OpenCode instead of Kilo
+//   ... --host better                                             Better Code: bettercode.json, plus an
+//                                                                 "Aktualizuj workflow" action that reruns this
 //   ... --models high=kilo/anthropic/claude-opus-4.8,standard=kilo/anthropic/claude-sonnet-4.8,low=…
 //
 // Managed files (roles, commands, docs, templates, team-* skills, agent adapters, AGENTS.md) are overwritten;
@@ -40,13 +43,19 @@ const opt = (name) => {
 };
 const APPLY = args.includes("--apply");
 const AGENT = opt("--agent") ?? "kilo";
+const HOST = opt("--host") ?? "t3";
 const target = args.find(
 	(a, i) =>
-		!a.startsWith("--") && !["--models", "--agent"].includes(args[i - 1]),
+		!a.startsWith("--") &&
+		!["--models", "--agent", "--host"].includes(args[i - 1]),
 );
-if (!target || !["kilo", "opencode"].includes(AGENT)) {
+if (
+	!target ||
+	!["kilo", "opencode"].includes(AGENT) ||
+	!["t3", "better"].includes(HOST)
+) {
 	console.error(
-		"Usage: node tools/install-t3.mjs <project dir> [--apply] [--agent kilo|opencode] [--models high=…,standard=…,low=…]",
+		"Usage: node tools/install-t3.mjs <project dir> [--apply] [--agent kilo|opencode] [--host t3|better] [--models high=…,standard=…,low=…]",
 	);
 	process.exit(2);
 }
@@ -227,7 +236,14 @@ if (AGENT === "kilo") {
 	write("kilo.json", `${JSON.stringify(next, null, "\t")}\n`);
 }
 
-// 5. t3.json with a Setup action that installs dependencies in each new worktree.
+// 5. Project actions (t3.json / bettercode.json): a Setup action that installs dependencies in each new
+// worktree when the file is new; in Better Code also the "Aktualizuj workflow" button.
+const PROJECT_FILE = HOST === "better" ? "bettercode.json" : "t3.json";
+const UPDATE_ACTION = {
+	name: "Aktualizuj workflow",
+	command: `npx -y --package=github:Przemeq25/agent-workflow agent-workflow install-better . --apply --agent ${AGENT}`,
+	icon: "configure",
+};
 const lockfiles = [
 	["pnpm-lock.yaml", "pnpm install --frozen-lockfile"],
 	["bun.lock", "bun install --frozen-lockfile"],
@@ -235,39 +251,58 @@ const lockfiles = [
 	["yarn.lock", "yarn install --immutable"],
 	["package-lock.json", "npm ci"],
 ];
-if (!existsSync(join(DST, "t3.json"))) {
+const projectFile = join(DST, PROJECT_FILE);
+if (!existsSync(projectFile)) {
 	const found = lockfiles.find(([file]) => existsSync(join(DST, file)));
-	if (found)
+	const scripts = [
+		...(found
+			? [
+					{
+						name: "Setup",
+						command: found[1],
+						icon: "configure",
+						runOnWorktreeCreate: true,
+						async: false,
+					},
+				]
+			: []),
+		...(HOST === "better" ? [UPDATE_ACTION] : []),
+	];
+	if (scripts.length)
 		write(
-			"t3.json",
+			PROJECT_FILE,
 			`${JSON.stringify(
 				{
-					$schema: "https://t3.codes/schema/t3.json",
-					scripts: [
-						{
-							name: "Setup",
-							command: found[1],
-							icon: "configure",
-							runOnWorktreeCreate: true,
-							async: false,
-						},
-					],
+					$schema:
+						HOST === "better"
+							? "https://raw.githubusercontent.com/whoyoux/better-code/main/schema/bettercode.json"
+							: "https://t3.codes/schema/t3.json",
+					scripts,
 				},
 				null,
 				"\t",
 			)}\n`,
-			`Setup: ${found[1]}`,
+			scripts.map((x) => x.name).join(", "),
 		);
-} else
+} else {
+	const current = JSON.parse(readFileSync(projectFile, "utf8"));
+	const scripts = current.scripts ?? [];
+	if (HOST === "better" && !scripts.some((x) => x.name === UPDATE_ACTION.name))
+		write(
+			PROJECT_FILE,
+			`${JSON.stringify({ ...current, scripts: [...scripts, UPDATE_ACTION] }, null, "\t")}\n`,
+			UPDATE_ACTION.name,
+		);
 	actions.push(
-		"keep    t3.json  (exists; add a Setup action yourself if worktrees need dependencies)",
+		`keep    ${PROJECT_FILE}  (exists; add a Setup action yourself if worktrees need dependencies)`,
 	);
+}
 
 console.log(actions.length ? actions.join("\n") : "Nothing to change.");
 console.log(
 	!APPLY
 		? "\nPreview only. Run again with --apply to write."
 		: AGENT === "kilo"
-			? `\nInstalled into ${DST}. Commit AGENTS.md, .agents/, .kilo/, kilo.json, openspec/ and t3.json. Then in T3 Code: Settings → Providers → Kilo → Environment: KILO_API_KEY, KILO_TELEMETRY_LEVEL=off, KILO_DISABLE_SESSION_INGEST=1, KILO_DISABLE_SHARE=1, KILO_DISABLE_MODELS_FETCH=1. Pick the tech-lead (or pm) mode in the thread's model options; run /prd if the five project skills are missing.`
+			? `\nInstalled into ${DST}. Commit AGENTS.md, .agents/, .kilo/, kilo.json, openspec/ and ${PROJECT_FILE}. Then in ${HOST === "better" ? "Better Code" : "T3 Code"}: Settings → Providers → Kilo → Environment: KILO_API_KEY, KILO_TELEMETRY_LEVEL=off, KILO_DISABLE_SESSION_INGEST=1, KILO_DISABLE_SHARE=1, KILO_DISABLE_MODELS_FETCH=1. Pick the tech-lead (or pm) mode in the thread's model options${HOST === "better" ? " and the Supervised permission mode (Full access approves Kilo's questions by itself)" : ""}; run /prd if the five project skills are missing.`
 			: `\nInstalled into ${DST}. Commit AGENTS.md, .agents/, .opencode/, openspec/ and t3.json. Then in T3 Code: Settings → Providers, enable only OpenCode for this project; run /prd if the five project skills are missing.`,
 );
