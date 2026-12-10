@@ -1,0 +1,230 @@
+#!/usr/bin/env node
+// Installs the agent workflow into a project opened in T3 Code (the fork Przemeq25/agent-orchestrator-):
+// only the files T3 with OpenCode uses, plus `.agents/t3-guards.json`, the command rules the fork enforces in
+// every permission mode, and a `t3.json` Setup action when the project has none.
+//
+//   node tools/install-t3.mjs <project dir>                       preview (nothing is written)
+//   node tools/install-t3.mjs <project dir> --apply               install or update
+//   ... --models high=kilo/anthropic/claude-opus-4.8,standard=kilo/anthropic/claude-sonnet-4.8,low=…
+//
+// Managed files (roles, commands, docs, templates, team-* skills, OpenCode adapters, AGENTS.md) are overwritten;
+// a managed file removed upstream is deleted. Project files (`.agents/workflow.json`, project skills, openspec/,
+// t3.json) are only created when missing. The guard file is regenerated from `.agents/workflow.json` each run.
+import {
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	statSync,
+	writeFileSync,
+} from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+	ALWAYS_ASK,
+	ALWAYS_DENY,
+	loadConfig,
+	protectedPushDeny,
+} from "../lib/sync.mjs";
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const SOURCE = join(REPO, "copy");
+const args = process.argv.slice(2);
+const opt = (name) => {
+	const i = args.indexOf(name);
+	return i >= 0 ? args[i + 1] : undefined;
+};
+const APPLY = args.includes("--apply");
+const target = args.find(
+	(a, i) => !a.startsWith("--") && args[i - 1] !== "--models",
+);
+if (!target) {
+	console.error(
+		"Usage: node tools/install-t3.mjs <project dir> [--apply] [--models high=…,standard=…,low=…]",
+	);
+	process.exit(2);
+}
+const DST = resolve(target);
+if (!existsSync(DST) || !statSync(DST).isDirectory()) {
+	console.error(`Not a directory: ${DST}`);
+	process.exit(2);
+}
+if (!existsSync(join(SOURCE, ".agents"))) {
+	console.error(
+		`Missing ${SOURCE}: run "npm run build:copy" in the agent-workflow repository first.`,
+	);
+	process.exit(2);
+}
+
+// What T3 with OpenCode reads. Not copied: .claude/, .kilo/, CLAUDE.md, the Claude Code guard hook, the Polish
+// copy instructions and their updater.
+const MANAGED = [
+	"AGENTS.md",
+	".agents/agents/",
+	".agents/commands/",
+	".agents/docs/",
+	".agents/templates/",
+	".agents/skills/team-",
+	".opencode/agents/",
+	".opencode/commands/",
+];
+const ONCE = [".agents/workflow.json", ".agents/skills/", "openspec/"];
+const MANIFEST = ".agents/.t3-installed.json";
+const GUARDS = ".agents/t3-guards.json";
+
+const posix = (p) => p.split(sep).join("/");
+const isManaged = (p) => MANAGED.some((m) => p === m || p.startsWith(m));
+const isOnce = (p) => ONCE.some((m) => p === m || p.startsWith(m));
+
+function walk(dir, base = dir, out = []) {
+	for (const e of readdirSync(dir, { withFileTypes: true })) {
+		const full = join(dir, e.name);
+		if (e.isDirectory()) walk(full, base, out);
+		else if (e.isFile()) out.push(posix(relative(base, full)));
+	}
+	return out;
+}
+
+const actions = [];
+const write = (rel, content, why) => {
+	const file = join(DST, rel);
+	const old = existsSync(file) ? readFileSync(file, "utf8") : undefined;
+	if (old === content) return;
+	actions.push(
+		`${old === undefined ? "create" : "update"}  ${rel}${why ? `  (${why})` : ""}`,
+	);
+	if (APPLY) {
+		mkdirSync(dirname(file), { recursive: true });
+		writeFileSync(file, content);
+	}
+};
+
+// 1. Managed and project files from copy/.
+const installed = [];
+for (const rel of walk(SOURCE)) {
+	const content = readFileSync(join(SOURCE, rel), "utf8");
+	if (isManaged(rel)) {
+		installed.push(rel);
+		write(rel, content);
+	} else if (isOnce(rel) && !existsSync(join(DST, rel))) {
+		if (rel === ".agents/workflow.json") {
+			// T3 drives OpenCode: generate only its adapters.
+			const cfg = JSON.parse(content);
+			write(
+				rel,
+				`${JSON.stringify({ ...cfg, tools: ["opencode"] }, null, "\t")}\n`,
+				"new project config",
+			);
+		} else write(rel, content);
+	}
+}
+
+// 2. Managed files removed upstream since the last install.
+const manifestPath = join(DST, MANIFEST);
+const previous = existsSync(manifestPath)
+	? (JSON.parse(readFileSync(manifestPath, "utf8")).files ?? [])
+	: [];
+for (const rel of previous)
+	if (!installed.includes(rel) && existsSync(join(DST, rel))) {
+		actions.push(`delete  ${rel}  (removed upstream)`);
+		if (APPLY) rmSync(join(DST, rel));
+	}
+write(
+	MANIFEST,
+	`${JSON.stringify({ source: "agent-workflow", files: installed.sort() }, null, "\t")}\n`,
+);
+
+// 3. Models per tier for delegated roles (t3.models in workflow.json).
+const models = opt("--models");
+const cfgFile = join(DST, ".agents/workflow.json");
+if (models) {
+	const tiers = Object.fromEntries(
+		models.split(",").map((pair) => {
+			const [tier, model] = pair.split("=");
+			if (!["high", "standard", "low"].includes(tier) || !model) {
+				console.error(
+					`Bad --models entry "${pair}": use high=…,standard=…,low=…`,
+				);
+				process.exit(2);
+			}
+			return [tier, model];
+		}),
+	);
+	const base = existsSync(cfgFile)
+		? JSON.parse(readFileSync(cfgFile, "utf8"))
+		: JSON.parse(readFileSync(join(SOURCE, ".agents/workflow.json"), "utf8"));
+	const next = {
+		...base,
+		t3: { ...base.t3, models: { ...base.t3?.models, ...tiers } },
+	};
+	if (!existsSync(cfgFile)) next.tools = ["opencode"];
+	write(
+		".agents/workflow.json",
+		`${JSON.stringify(next, null, "\t")}\n`,
+		"t3.models",
+	);
+}
+
+// 4. Command rules the fork adds to every session of this project (same patterns as the OpenCode adapters).
+const configRoot = APPLY || existsSync(cfgFile) ? DST : SOURCE;
+const cfg = loadConfig(configRoot, { tools: [] });
+const rule = (resource, effect) => ({ action: "shell", resource, effect });
+const guards = {
+	$comment:
+		"Generated by agent-workflow tools/install-t3.mjs from .agents/workflow.json (guard.defaultBranch, opencode.bashDeny, opencode.bashAsk). Do not edit: rerun the installer.",
+	rules: [
+		...[
+			...ALWAYS_DENY,
+			...protectedPushDeny(cfg),
+			...(cfg.opencode?.bashDeny ?? []),
+		].map((r) => rule(r, "deny")),
+		...[...ALWAYS_ASK, ...(cfg.opencode?.bashAsk ?? [])].map((r) =>
+			rule(r, "ask"),
+		),
+	],
+};
+write(GUARDS, `${JSON.stringify(guards, null, "\t")}\n`);
+
+// 5. t3.json with a Setup action that installs dependencies in each new worktree.
+const lockfiles = [
+	["pnpm-lock.yaml", "pnpm install --frozen-lockfile"],
+	["bun.lock", "bun install --frozen-lockfile"],
+	["bun.lockb", "bun install --frozen-lockfile"],
+	["yarn.lock", "yarn install --immutable"],
+	["package-lock.json", "npm ci"],
+];
+if (!existsSync(join(DST, "t3.json"))) {
+	const found = lockfiles.find(([file]) => existsSync(join(DST, file)));
+	if (found)
+		write(
+			"t3.json",
+			`${JSON.stringify(
+				{
+					$schema: "https://t3.codes/schema/t3.json",
+					scripts: [
+						{
+							name: "Setup",
+							command: found[1],
+							icon: "configure",
+							runOnWorktreeCreate: true,
+							async: false,
+						},
+					],
+				},
+				null,
+				"\t",
+			)}\n`,
+			`Setup: ${found[1]}`,
+		);
+} else
+	actions.push(
+		"keep    t3.json  (exists; add a Setup action yourself if worktrees need dependencies)",
+	);
+
+console.log(actions.length ? actions.join("\n") : "Nothing to change.");
+console.log(
+	APPLY
+		? `\nInstalled into ${DST}. Commit AGENTS.md, .agents/, .opencode/, openspec/ and t3.json. Then in T3 Code: Settings → Providers, enable only OpenCode for this project; run /prd if the five project skills are missing.`
+		: "\nPreview only. Run again with --apply to write.",
+);
