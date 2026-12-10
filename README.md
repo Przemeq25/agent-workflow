@@ -123,6 +123,21 @@ rule silently became "allow". The fork (branch `feat/agent-workflow-guards`) che
 branch is refused and a publish, deploy or migration waits for your approval, also on the phone. T3 only sees the
 commands the agent asks about, which is why the same rules are also in `kilo.json` and the role files.
 
+### Better Code
+
+[Better Code](https://github.com/whoyoux/better-code) is a T3 Code fork without analytics. It runs Kilo the same way
+(ACP), adds the Kilo credit balance and usage, and reads project actions from `bettercode.json`. Install once:
+
+```
+npx -y --package=github:Przemeq25/agent-workflow agent-workflow install-better /path/to/project --apply \
+  --models high=kilo/anthropic/claude-opus-…,standard=kilo/anthropic/claude-sonnet-…,low=…
+```
+
+This also adds the project action **Aktualizuj workflow** to `bettercode.json`: run it from the thread's actions
+(or the command palette) to pull the latest workflow from GitHub and reinstall it, models per tier kept. Use the
+**Supervised** permission mode for Kilo threads: Kilo asks only about the commands in our rules (everything else is
+allowed in the role files), and Better Code's Full access and Auto would approve those questions by themselves.
+
 ## Prompt caching through a gateway (OpenCode, Kilo)
 
 Claude caches a prompt only when the request carries a `cache_control` marker. OpenCode and Kilo do not add one for

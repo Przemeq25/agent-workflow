@@ -17,6 +17,12 @@ Setup
       copy the managed roles, skills, guard, templates and AGENTS.md into the project
       and generate the adapters of the chosen tools (git-ignored)
 
+T3 Code / Better Code (Kilo or OpenCode over the app)
+  agent-workflow install-better <project> [--apply] [--agent kilo|opencode] [--models high=…,standard=…,low=…]
+  agent-workflow install-t3 <project> [same flags]
+      install only what that app's agent reads, plus command rules; rerun to update
+      (Better Code: the "Aktualizuj workflow" project action does it for you)
+
 Changes and loop
   agent-workflow validate            check .agents/, managed files and spec/changes
   agent-workflow render              write spec/BACKLOG.md and tasks.md
@@ -81,6 +87,16 @@ async function main() {
 	const asCreate = basename(process.argv[1] ?? "").startsWith("create-");
 	const cmd =
 		asCreate && (!args[0] || args[0].startsWith("--")) ? "init" : args.shift();
+	if (cmd === "install-t3" || cmd === "install-better") {
+		process.argv = [
+			process.argv[0],
+			"install-t3",
+			...args,
+			...(cmd === "install-better" ? ["--host", "better"] : []),
+		];
+		await import("../tools/install-t3.mjs");
+		return;
+	}
 	const root = resolve(process.cwd());
 	const toolsArg = flag(args, "--tools");
 	const tools = parseTools(toolsArg === true ? "" : toolsArg);
